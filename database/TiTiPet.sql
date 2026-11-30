@@ -9,6 +9,16 @@
  SQL Server 2012+; GO chay bang SSMS/sqlcmd.
  Chay file nay roi moi chay seed nhe
 */
+
+USE [master];
+GO
+IF DB_ID(N'TiTiPetDB') IS NOT NULL
+BEGIN
+    ALTER DATABASE [TiTiPetDB] SET SINGLE_USER WITH ROLLBACK IMMEDIATE;
+    DROP DATABASE [TiTiPetDB];
+END;
+GO
+
 SET NOCOUNT ON;
 GO
 IF DB_ID(N'TiTiPetDB') IS NULL
