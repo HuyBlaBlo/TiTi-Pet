@@ -3,7 +3,7 @@ package com.titipet.gui;
 import com.formdev.flatlaf.FlatLightLaf;
 import com.titipet.bus.AuthService;
 import com.titipet.bus.MatKhauService;
-import com.titipet.gui.dialog.QuenMatKhauDialog;
+import com.titipet.gui.dialog.ForgotPasswordDialog;
 import com.titipet.entity.NhanVien;
 import com.titipet.util.RoundedPannel;
 
@@ -388,7 +388,7 @@ public class LoginFrame extends JFrame {
         }
 
         private void moQuenMatKhau() {
-            new QuenMatKhauDialog(SwingUtilities.getWindowAncestor(this), matKhauService,
+            new ForgotPasswordDialog(SwingUtilities.getWindowAncestor(this), matKhauService,
                     txtTenDangNhap.getText()).setVisible(true);
         }
 

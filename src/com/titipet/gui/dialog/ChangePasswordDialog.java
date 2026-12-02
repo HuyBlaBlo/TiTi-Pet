@@ -13,7 +13,7 @@ import java.util.concurrent.ExecutionException;
  * Dialog đổi mật khẩu. Chế độ bắt buộc (sau khi đăng nhập bằng mật khẩu tạm) không có nút Hủy
  * và đóng bằng nút X được coi là hủy: bên gọi phải đăng xuất.
  */
-public class DoiMatKhauDialog extends JDialog {
+public class ChangePasswordDialog extends JDialog {
     private final MatKhauService matKhauService;
     private final String maNV;
     private final boolean batBuoc;
@@ -26,7 +26,7 @@ public class DoiMatKhauDialog extends JDialog {
     private boolean thanhCong;
     private boolean dangXuLy;
 
-    public DoiMatKhauDialog(Window owner, MatKhauService matKhauService, String maNV, boolean batBuoc) {
+    public ChangePasswordDialog(Window owner, MatKhauService matKhauService, String maNV, boolean batBuoc) {
         super(owner, batBuoc ? "Đổi mật khẩu bắt buộc" : "Đổi mật khẩu", ModalityType.APPLICATION_MODAL);
         this.matKhauService = matKhauService;
         this.maNV = maNV;
@@ -64,7 +64,7 @@ public class DoiMatKhauDialog extends JDialog {
         themDong(form, 2, "Nhập lại mật khẩu mới", txtNhapLai);
         root.add(form, BorderLayout.CENTER);
 
-        lblThongBao.setForeground(new Color(188, 49, 65));
+        lblThongBao.setForeground(mau("Actions.Red", Color.RED));
         JPanel nut = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
         nut.add(btnDoi);
         if (!batBuoc) nut.add(btnHuy);
@@ -107,7 +107,7 @@ public class DoiMatKhauDialog extends JDialog {
         dangXuLy = true;
         btnDoi.setEnabled(false);
         btnHuy.setEnabled(false);
-        lblThongBao.setForeground(new Color(10, 45, 111));
+        lblThongBao.setForeground(mau("Component.accentColor", Color.BLUE));
         lblThongBao.setText("Đang xử lý...");
         new SwingWorker<Void, Void>() {
             @Override
@@ -129,11 +129,11 @@ public class DoiMatKhauDialog extends JDialog {
                     Throwable cause = ex.getCause();
                     btnDoi.setEnabled(true);
                     btnHuy.setEnabled(true);
-                    lblThongBao.setForeground(new Color(188, 49, 65));
+                    lblThongBao.setForeground(mau("Actions.Red", Color.RED));
                     lblThongBao.setText(" ");
                     String msg = (cause instanceof IllegalArgumentException || cause instanceof IllegalStateException)
                             ? cause.getMessage() : "Lỗi hệ thống khi đổi mật khẩu.";
-                    JOptionPane.showMessageDialog(DoiMatKhauDialog.this, msg, "Không thể đổi mật khẩu",
+                    JOptionPane.showMessageDialog(ChangePasswordDialog.this, msg, "Không thể đổi mật khẩu",
                             JOptionPane.WARNING_MESSAGE);
                 } finally {
                     if (!thanhCong) {
@@ -144,5 +144,11 @@ public class DoiMatKhauDialog extends JDialog {
                 }
             }
         }.execute();
+    }
+
+    /** Lấy màu theo theme FlatLaf thay vì đặt màu cứng. */
+    private static Color mau(String key, Color fallback) {
+        Color c = UIManager.getColor(key);
+        return c != null ? c : fallback;
     }
 }

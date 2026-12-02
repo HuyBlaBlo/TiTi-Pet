@@ -3,7 +3,7 @@ package com.titipet.gui;
 import com.titipet.bus.AuthService;
 import com.titipet.bus.HoaDonService;
 import com.titipet.bus.MatKhauService;
-import com.titipet.gui.dialog.DoiMatKhauDialog;
+import com.titipet.gui.dialog.ChangePasswordDialog;
 import com.titipet.bus.PhanQuyenManHinh;
 import com.titipet.bus.TiepNhanSpaContext;
 import com.titipet.bus.ChuyenLichHenTiepNhanService;
@@ -101,7 +101,7 @@ public class MainFrame extends JFrame {
     private void moDoiMatKhau(boolean batBuoc) {
         String maNV = authService.getNhanVienDangNhap().map(NhanVien::getMaNV).orElse(null);
         if (maNV == null) return;
-        DoiMatKhauDialog dialog = new DoiMatKhauDialog(this, new MatKhauService(), maNV, batBuoc);
+        ChangePasswordDialog dialog = new ChangePasswordDialog(this, new MatKhauService(), maNV, batBuoc);
         dialog.setVisible(true);
         if (dialog.daDoiThanhCong()) {
             dangXuat("Đổi mật khẩu thành công, vui lòng đăng nhập lại");

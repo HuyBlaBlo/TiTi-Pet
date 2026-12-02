@@ -7,7 +7,7 @@ import java.awt.*;
 import java.util.concurrent.ExecutionException;
 
 /** Dialog quên mật khẩu: nhập mã nhân sự, gửi mật khẩu tạm qua email. */
-public class QuenMatKhauDialog extends JDialog {
+public class ForgotPasswordDialog extends JDialog {
     private final MatKhauService matKhauService;
     private final JTextField txtMaNV = new JTextField(20);
     private final JButton btnGui = new JButton("Gửi mật khẩu tạm");
@@ -15,7 +15,7 @@ public class QuenMatKhauDialog extends JDialog {
     private final JLabel lblThongBao = new JLabel(" ");
     private boolean dangGui;
 
-    public QuenMatKhauDialog(Window owner, MatKhauService matKhauService, String maNVGoiY) {
+    public ForgotPasswordDialog(Window owner, MatKhauService matKhauService, String maNVGoiY) {
         super(owner, "Quên mật khẩu", ModalityType.APPLICATION_MODAL);
         this.matKhauService = matKhauService;
         setDefaultCloseOperation(DISPOSE_ON_CLOSE);
@@ -57,14 +57,14 @@ public class QuenMatKhauDialog extends JDialog {
         if (dangGui) return;
         String ma = txtMaNV.getText();
         if (ma.isBlank()) {
-            lblThongBao.setForeground(new Color(188, 49, 65));
+            lblThongBao.setForeground(mau("Actions.Red", Color.RED));
             lblThongBao.setText("Vui lòng nhập mã nhân sự.");
             return;
         }
         dangGui = true;
         btnGui.setEnabled(false);
         txtMaNV.setEditable(false);
-        lblThongBao.setForeground(new Color(10, 45, 111));
+        lblThongBao.setForeground(mau("Component.accentColor", Color.BLUE));
         lblThongBao.setText("Đang gửi...");
         new SwingWorker<Void, Void>() {
             @Override
@@ -80,7 +80,7 @@ public class QuenMatKhauDialog extends JDialog {
                 txtMaNV.setEditable(true);
                 try {
                     get();
-                    lblThongBao.setForeground(new Color(22, 128, 60));
+                    lblThongBao.setForeground(mau("Actions.Green", Color.GREEN));
                     lblThongBao.setText("<html>" + MatKhauService.THONG_BAO_QUEN_MAT_KHAU + "</html>");
                     pack();
                 } catch (InterruptedException ex) {
@@ -90,10 +90,16 @@ public class QuenMatKhauDialog extends JDialog {
                     lblThongBao.setText(" ");
                     String msg = (cause instanceof IllegalArgumentException || cause instanceof IllegalStateException)
                             ? cause.getMessage() : "Lỗi hệ thống. Vui lòng thử lại sau.";
-                    JOptionPane.showMessageDialog(QuenMatKhauDialog.this, msg, "Không thể gửi mật khẩu tạm",
+                    JOptionPane.showMessageDialog(ForgotPasswordDialog.this, msg, "Không thể gửi mật khẩu tạm",
                             JOptionPane.WARNING_MESSAGE);
                 }
             }
         }.execute();
+    }
+
+    /** Lấy màu theo theme FlatLaf thay vì đặt màu cứng. */
+    private static Color mau(String key, Color fallback) {
+        Color c = UIManager.getColor(key);
+        return c != null ? c : fallback;
     }
 }

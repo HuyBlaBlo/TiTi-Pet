@@ -78,6 +78,8 @@ IF COL_LENGTH(N'dbo.NhanVien', N'doiMatKhauLanDau') IS NULL
         CONSTRAINT DF_NhanVien_DoiMatKhauLanDau DEFAULT (0);
 GO
 -- Email la duy nhat, nhieu dong NULL van hop le (unique index loc NULL).
+SET QUOTED_IDENTIFIER ON; -- bat buoc cho filtered index (sqlcmd mac dinh OFF)
+GO
 IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE object_id=OBJECT_ID(N'dbo.NhanVien') AND name=N'UX_NhanVien_Email')
     CREATE UNIQUE INDEX UX_NhanVien_Email ON dbo.NhanVien(email) WHERE email IS NOT NULL;
 GO

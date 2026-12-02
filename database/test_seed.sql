@@ -11,6 +11,7 @@
 USE [TiTiPetDB];
 GO
 SET NOCOUNT ON;
+SET QUOTED_IDENTIFIER ON; -- can cho filtered index UX_NhanVien_Email khi chay bang sqlcmd
 SET XACT_ABORT ON;
 BEGIN TRY
     BEGIN TRANSACTION;
