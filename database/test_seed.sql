@@ -19,6 +19,7 @@ BEGIN TRY
 IF OBJECT_ID(N'dbo.HoaDon',N'U') IS NULL OR OBJECT_ID(N'dbo.DoiTra',N'U') IS NULL
     OR COL_LENGTH(N'dbo.DichVuSpa', N'thoiLuongPhut') IS NULL
     OR COL_LENGTH(N'dbo.SanPham', N'giaNhap') IS NULL
+    OR COL_LENGTH(N'dbo.NhanVien', N'email') IS NULL
     OR COL_LENGTH(N'dbo.ChiTietHoaDon_DichVu', N'maLichHen') IS NULL
     OR COL_LENGTH(N'dbo.ChiTietHoaDon_DichVu', N'trangThaiBanGiao') IS NULL
     THROW 51032, N'Chua co schema day du. Chay TiTiPet.sql truoc.', 1;
@@ -43,7 +44,7 @@ IF EXISTS (SELECT 1 FROM dbo.NhanVien) OR EXISTS (SELECT 1 FROM dbo.KhachHang)
     DECLARE @MatKhauChung NVARCHAR(255) = N'$2a$12$k1.sRajPzoFfGuthyDyTQulg4D8VMsLim7C.ayQmauH68SkzllIy2'
 
 INSERT dbo.NhanVien(maNV, tenDangNhap, matKhau, hoTen, vaiTro, dangHoatDong) VALUES ('NV001', 'NV001', @MatKhauChung, N'Nguyễn Thanh Hải', 'QUAN_LY', 1);
-INSERT dbo.NhanVien(maNV, tenDangNhap, matKhau, hoTen, vaiTro, dangHoatDong) VALUES ('NV002', 'NV002', @MatKhauChung, N'Trần Thị Minh Anh', 'THU_NGAN', 1);
+INSERT dbo.NhanVien(maNV, tenDangNhap, matKhau, hoTen, vaiTro, dangHoatDong, email) VALUES ('NV002', 'NV002', @MatKhauChung, N'Trần Thị Minh Anh', 'THU_NGAN', 1, 'sprbehuy@gmail.com');
 INSERT dbo.NhanVien(maNV, tenDangNhap, matKhau, hoTen, vaiTro, dangHoatDong) VALUES ('NV003', 'NV003', @MatKhauChung, N'Lê Quốc Bảo', 'THU_NGAN', 1);
 INSERT dbo.NhanVien(maNV, tenDangNhap, matKhau, hoTen, vaiTro, dangHoatDong) VALUES ('NV004', 'NV004', @MatKhauChung, N'Phạm Thị Ngọc Hân', 'THO_SPA', 1);
 INSERT dbo.NhanVien(maNV, tenDangNhap, matKhau, hoTen, vaiTro, dangHoatDong) VALUES ('NV005', 'NV005', @MatKhauChung, N'Võ Hoàng Nam', 'THO_SPA', 1);
