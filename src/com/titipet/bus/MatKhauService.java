@@ -20,7 +20,7 @@ public class MatKhauService {
     public static final int GIAN_CACH_YEU_CAU_GIAY = 60;
     public static final int DO_DAI_TOI_THIEU = 8;
     public static final String THONG_BAO_QUEN_MAT_KHAU =
-            "Nếu mã nhân sự tồn tại và có email, mật khẩu tạm đã được gửi.";
+            "Mật khẩu tạm đã được gửi vào email cá nhân.";
 
     private static final Logger LOG = Logger.getLogger(MatKhauService.class.getName());
     private static final String HOA = "ABCDEFGHJKLMNPQRSTUVWXYZ";
