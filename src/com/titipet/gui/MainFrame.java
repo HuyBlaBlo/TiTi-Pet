@@ -2,6 +2,8 @@ package com.titipet.gui;
 
 import com.titipet.bus.AuthService;
 import com.titipet.bus.HoaDonService;
+import com.titipet.bus.MatKhauService;
+import com.titipet.gui.dialog.DoiMatKhauDialog;
 import com.titipet.bus.PhanQuyenManHinh;
 import com.titipet.bus.TiepNhanSpaContext;
 import com.titipet.bus.ChuyenLichHenTiepNhanService;
@@ -78,7 +80,7 @@ public class MainFrame extends JFrame {
 
         sidebar = new SidebarPanel(tenNhanVien, vaiTro, this::hienThiManHinh, this::dangXuat,
                 phanQuyenManHinh::duocTruyCap);
-        topBar = new TopBarPanel(tenNhanVien, vaiTro, this::dangXuat);
+        topBar = new TopBarPanel(tenNhanVien, vaiTro, this::dangXuat, () -> moDoiMatKhau(false));
         setDefaultCloseOperation(EXIT_ON_CLOSE);
         taoGiaoDien();
         hienThiManHinh(TRANG_CHU);
@@ -87,6 +89,25 @@ public class MainFrame extends JFrame {
         javax.swing.Timer capNhatCa = new javax.swing.Timer(5000, e -> taiTrangThaiCa());
         capNhatCa.start();
         SwingUtilities.invokeLater(this::taiTrangThaiCa);
+        // Đăng nhập bằng mật khẩu tạm: bắt buộc đổi ngay (dialog modal khóa mọi chức năng khác).
+        boolean canDoiMatKhau = authService.getNhanVienDangNhap()
+                .map(NhanVien::isDoiMatKhauLanDau).orElse(false);
+        if (canDoiMatKhau) {
+            SwingUtilities.invokeLater(() -> moDoiMatKhau(true));
+        }
+    }
+
+    /** Đổi mật khẩu xong thì đăng xuất; dialog bắt buộc bị đóng/hủy cũng đăng xuất. */
+    private void moDoiMatKhau(boolean batBuoc) {
+        String maNV = authService.getNhanVienDangNhap().map(NhanVien::getMaNV).orElse(null);
+        if (maNV == null) return;
+        DoiMatKhauDialog dialog = new DoiMatKhauDialog(this, new MatKhauService(), maNV, batBuoc);
+        dialog.setVisible(true);
+        if (dialog.daDoiThanhCong()) {
+            dangXuat("Đổi mật khẩu thành công, vui lòng đăng nhập lại");
+        } else if (batBuoc) {
+            dangXuat();
+        }
     }
 
     /** Trang chủ dùng cùng phiên đăng nhập để tải đúng dữ liệu theo vai trò. */
@@ -358,8 +379,12 @@ public class MainFrame extends JFrame {
     }
 
     private void dangXuat() {
+        dangXuat(null);
+    }
+
+    private void dangXuat(String thongBao) {
         authService.dangXuat();
-        new LoginFrame(authService).setVisible(true);
+        new LoginFrame(authService, thongBao).setVisible(true);
         dispose();
     }
 
