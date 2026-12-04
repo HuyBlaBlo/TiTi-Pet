@@ -1,5 +1,6 @@
 package com.titipet.gui.panel;
 
+import com.titipet.gui.component.TieuDeManHinhPanel;
 import com.titipet.bus.AuthService;
 import com.titipet.bus.ThongKeService;
 import com.titipet.dao.ThongKeDAO;
@@ -131,19 +132,10 @@ public final class ThongKePanel extends JPanel {
         @Override public boolean getScrollableTracksViewportHeight() { return false; }
     }
 
-    private JPanel tieuDe() {
-        JPanel p = trong(new BorderLayout(14, 0));
-        JPanel ten = cot();
-        ten.add(chu("TI TI PET • WORKSPACE", 10, BLUE, true));
-        ten.add(khoang(6));
-        ten.add(chu("Thống kê và báo cáo", 22, NAVY, true));
-        ten.add(khoang(4));
-        ten.add(chu("Theo dõi doanh thu, hóa đơn, ca làm việc và khuyến nghị cho cửa hàng",
-                12, MUTED, false));
-        p.add(ten, BorderLayout.WEST);
-        JLabel quyen = chu("QUẢN LÝ  •  Dữ liệu SQL Server", 11, BLUE, true);
-        quyen.setHorizontalAlignment(SwingConstants.RIGHT);
-        p.add(quyen, BorderLayout.EAST);
+        private JPanel tieuDe() {
+        TieuDeManHinhPanel p = new TieuDeManHinhPanel(
+                "Theo dõi doanh thu, hóa đơn, ca làm việc và khuyến nghị cho cửa hàng");
+        p.themBenPhai(chu("QUẢN LÝ  •  Dữ liệu SQL Server", 11, BLUE, true));
         return p;
     }
 

@@ -1,5 +1,6 @@
 package com.titipet.gui.panel;
 
+import com.titipet.gui.component.TieuDeManHinhPanel;
 import com.titipet.dao.DichVuSpaDAO;
 import com.titipet.dao.LichHenDAO;
 import com.titipet.entity.DichVuSpa;
@@ -50,7 +51,6 @@ public class TiepNhanSpaPanel extends JPanel {
     private static final Color RED = new Color(190,55,65);
     private static final Color GREEN = new Color(24,138,105);
     private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("HH:mm");
-    private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("dd/MM/yyyy");
     private static final DecimalFormat MONEY = new DecimalFormat("#,##0 đ");
 
     private List<LichHen> danhSachCho = new ArrayList<>();
@@ -100,31 +100,8 @@ public class TiepNhanSpaPanel extends JPanel {
         add(createMainContent(),BorderLayout.CENTER);
     }
 
-    private JPanel createHeader() {
-        JPanel p = new JPanel(new BorderLayout(8,0));
-        p.setOpaque(false);
-        JPanel left = new JPanel();
-        left.setOpaque(false);
-        left.setLayout(new BoxLayout(left,BoxLayout.Y_AXIS));
-
-        JLabel crumb = new JLabel("TI TI PET  •  WORKSPACE");
-        crumb.setFont(new Font("Segoe UI",Font.BOLD,9));
-        crumb.setForeground(BLUE);
-        JLabel title = new JLabel("Tiếp nhận thú cưng");
-        title.setFont(new Font("Segoe UI",Font.BOLD,20));
-        title.setForeground(TEXT);
-        JLabel sub = new JLabel("Kiểm tra tình trạng thú cưng và xác nhận dịch vụ Spa");
-        sub.setFont(new Font("Segoe UI",Font.PLAIN,10));
-        sub.setForeground(MUTED);
-        left.add(crumb); left.add(title); left.add(sub);
-
-        JPanel right = new JPanel(new FlowLayout(FlowLayout.RIGHT,6,2));
-        right.setOpaque(false);
-        right.add(createBadge(LocalDate.now().format(DATE),Color.WHITE,MUTED));
-        right.add(createBadge("● Chưa mở ca",new Color(255,247,224),new Color(190,119,20)));
-        p.add(left,BorderLayout.WEST);
-        p.add(right,BorderLayout.EAST);
-        return p;
+        private JPanel createHeader() {
+        return new TieuDeManHinhPanel("Kiểm tra tình trạng thú cưng và xác nhận dịch vụ Spa");
     }
 
     private JPanel createStatistics() {
@@ -911,10 +888,6 @@ public class TiepNhanSpaPanel extends JPanel {
     }
     private JLabel label(String text){
         JLabel l=new JLabel(text); l.setFont(new Font("Segoe UI",Font.BOLD,10)); l.setForeground(TEXT); return l;
-    }
-    private JLabel createBadge(String text,Color bg,Color fg){
-        JLabel l=new JLabel(text); l.setFont(new Font("Segoe UI",Font.BOLD,9)); l.setForeground(fg);
-        l.setOpaque(true); l.setBackground(bg); l.setBorder(new EmptyBorder(5,7,5,7)); return l;
     }
     private JButton button(String text,Color bg,Color fg){
         JButton b=new JButton(text); b.setFont(new Font("Segoe UI",Font.BOLD,9)); b.setForeground(fg);

@@ -1,6 +1,7 @@
 
 package com.titipet.gui.panel;
 
+import com.titipet.gui.component.TieuDeManHinhPanel;
 import com.titipet.bus.DoiTraService;
 import com.titipet.dao.DoiTraDAO;
 
@@ -162,37 +163,8 @@ public class DoiTraPanel extends JPanel {
     }
 
     // HEADER
-    private JPanel tieuDe() {
-        JPanel p = new JPanel();
-        p.setOpaque(false);
-        p.setLayout(new BoxLayout(p, BoxLayout.Y_AXIS));
-
-        JLabel k = nhan(
-                "TITI PET • WORKSPACE",
-                10, new Color(37, 95, 183), Font.BOLD
-        );
-
-        JLabel h = nhan(
-                "Đổi/trả hàng",
-                25, XANH, Font.BOLD
-        );
-
-        JLabel d = nhan(
-                "Tra cứu hóa đơn gốc và kiểm tra các điều kiện đổi trả",
-                12, NHAT, Font.PLAIN
-        );
-
-        for (JLabel x : new JLabel[]{k, h, d}) {
-            x.setAlignmentX(LEFT_ALIGNMENT);
-        }
-
-        p.add(k);
-        p.add(Box.createVerticalStrut(5));
-        p.add(h);
-        p.add(Box.createVerticalStrut(5));
-        p.add(d);
-
-        return p;
+        private JPanel tieuDe() {
+        return new TieuDeManHinhPanel("Tra cứu hóa đơn gốc và kiểm tra các điều kiện đổi trả");
     }
 
     // BO CUC HAI COT

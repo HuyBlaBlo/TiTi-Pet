@@ -1,6 +1,7 @@
 
 package com.titipet.gui.panel;
 
+import com.titipet.gui.component.TieuDeManHinhPanel;
 import com.titipet.bus.ChotCaService;
 import com.titipet.gui.HuongDanSuDung;
 import com.titipet.dao.CaLamViecDAO.TongHopCa;
@@ -14,7 +15,6 @@ import javax.swing.event.DocumentListener;
 import java.awt.*;
 import java.math.BigDecimal;
 import java.text.NumberFormat;
-import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.Locale;
 import java.util.concurrent.ExecutionException;
@@ -233,58 +233,9 @@ public class ChotCaPanel extends JPanel {
     // HEADER
     // =====================================================
 
-    private JPanel header() {
-        JPanel root = new JPanel(new BorderLayout(8, 6));
-        root.setOpaque(false);
-
-        JPanel left = new JPanel();
-        left.setOpaque(false);
-        left.setLayout(new BoxLayout(left, BoxLayout.Y_AXIS));
-
-        JLabel tag = text(
-                "TITI PET • WORKSPACE",
-                10, BLUE, Font.BOLD
-        );
-        tag.setAlignmentX(Component.LEFT_ALIGNMENT);
-
-        JLabel title = text(
-                "Quản lý ca làm việc",
-                27, NAVY, Font.BOLD
-        );
-        title.setAlignmentX(Component.LEFT_ALIGNMENT);
-
-        JLabel sub = text(
-                "Kiểm tra số liệu, quỹ đầu ca và đối soát cuối ca",
-                12, MUTED, Font.PLAIN
-        );
-        sub.setAlignmentX(Component.LEFT_ALIGNMENT);
-
-        left.add(tag);
-        left.add(Box.createVerticalStrut(5));
-        left.add(title);
-        left.add(Box.createVerticalStrut(5));
-        left.add(sub);
-
-        root.add(left, BorderLayout.WEST);
-
-        JPanel badges = new JPanel(
-                new FlowLayout(FlowLayout.RIGHT, 8, 0)
-        );
-        badges.setOpaque(false);
-
-        String date = LocalDate.now().format(
-                DateTimeFormatter.ofPattern("dd/MM/yyyy")
-        );
-
-        badges.add(pill(date, PALE_BLUE, NAVY));
-
-        badges.add(
-                pill(
-                        vaiTro == VaiTro.QUAN_LY ? "Quản lý" : "Thu ngân",
-                        WARNING_BG,
-                        WARNING_TEXT
-                )
-        );
+        private JPanel header() {
+        TieuDeManHinhPanel root = new TieuDeManHinhPanel(
+                "Kiểm tra số liệu, quỹ đầu ca và đối soát cuối ca");
 
         JButton help = new JButton("Hướng dẫn sử dụng");
         help.setFont(new Font("Segoe UI", Font.BOLD, 11));
@@ -294,12 +245,11 @@ public class ChotCaPanel extends JPanel {
         help.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
         help.putClientProperty("FlatLaf.style", "arc: 10; focusWidth: 0; borderWidth: 0; margin: 8,12,8,12");
         help.addActionListener(e -> HuongDanSuDung.moTrang(this, "chot-ca"));
-        badges.add(help);
 
-        root.add(badges, BorderLayout.EAST);
-
+        root.themBenPhai(
+                pill(vaiTro == VaiTro.QUAN_LY ? "Quản lý" : "Thu ngân", WARNING_BG, WARNING_TEXT),
+                help);
         root.setBorder(new EmptyBorder(0, 0, 4, 0));
-
         return root;
     }
 

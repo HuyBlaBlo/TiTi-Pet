@@ -1,5 +1,6 @@
 package com.titipet.gui.panel;
 
+import com.titipet.gui.component.TieuDeManHinhPanel;
 import com.titipet.gui.HuongDanSuDung;
 import com.titipet.bus.BanHangKhachHangService;
 import com.titipet.bus.BanHangKhuyenMaiService;
@@ -184,26 +185,14 @@ public class BanHangPanel extends JPanel {
         main.add(columns, BorderLayout.CENTER);
     }
 
-    private JComponent createPageHeading() {
-        JPanel heading = new JPanel(new BorderLayout(14, 0));
-        heading.setOpaque(false);
-        JPanel titles = PosUI.vertical(0);
-        titles.add(PosUI.text("T I T I P E T  ·  W O R K S P A C E", 10, true, BLUE));
-        titles.add(PosUI.space(6));
-        titles.add(PosUI.text("Bán hàng tại quầy — POS", 28, true, NAVY));
-        titles.add(PosUI.space(5));
-        titles.add(PosUI.text("Thanh toán dịch vụ và sản phẩm, áp dụng chính sách thành viên", 13, false, MUTED));
-        heading.add(titles, BorderLayout.CENTER);
-        JPanel tools = new JPanel(new FlowLayout(FlowLayout.RIGHT, 5, 1));
-        tools.setOpaque(false);
-        tools.add(PosUI.button(DATE.format(LocalDate.now()), MUTED, WHITE, BORDER));
-        tools.add(PosUI.button("● Chưa mở ca", new Color(170, 111, 28), new Color(255, 243, 222), null));
+        private JComponent createPageHeading() {
+        TieuDeManHinhPanel heading = new TieuDeManHinhPanel(
+                "Thanh toán dịch vụ và sản phẩm, áp dụng chính sách thành viên");
         PosUI.StyledButton flow = PosUI.button("Hướng dẫn sử dụng", NAVY, WHITE, BORDER);
         flow.setIcon(PosIcons.of("help", 15, NAVY));
         flow.addActionListener(e -> HuongDanSuDung.moTrang(this, "ban-hang"));
-        tools.add(flow);
-        heading.add(tools, BorderLayout.EAST);
-        heading.setPreferredSize(new Dimension(100, 106));
+        heading.themBenPhai(flow);
+        heading.setBorder(BorderFactory.createEmptyBorder(0, 0, 12, 0));
         return heading;
     }
 

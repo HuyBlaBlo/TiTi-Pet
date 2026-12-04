@@ -1,6 +1,7 @@
 
 package com.titipet.gui.panel;
 
+import com.titipet.gui.component.TieuDeManHinhPanel;
 import com.titipet.dao.CaLamViecSpaDAO;
 import com.titipet.connectDB.ConnectDB;
 import com.titipet.entity.CaLamViecSpa;
@@ -9,8 +10,6 @@ import com.titipet.gui.dialog.GhiNhanVatTuDialog;
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
 import java.awt.*;
-import java.text.SimpleDateFormat;
-import java.util.Date;
 import java.util.List;
 
 public class LichLamViecThoSpaPanel extends JPanel {
@@ -63,54 +62,11 @@ public class LichLamViecThoSpaPanel extends JPanel {
 
     // ================= HEADER =================
 
-    private JPanel taoHeader() {
-        JPanel p = new JPanel();
-        p.setLayout(new BoxLayout(p, BoxLayout.Y_AXIS));
-        p.setBackground(BG);
-
-        JPanel titlePanel = new JPanel(new BorderLayout());
-        titlePanel.setBackground(BG);
-        titlePanel.setBorder(new EmptyBorder(18, 0, 5, 0));
-
-        JPanel titleLeft = new JPanel();
-        titleLeft.setLayout(new BoxLayout(titleLeft, BoxLayout.Y_AXIS));
-        titleLeft.setBackground(BG);
-
-        JLabel brand = new JLabel("T I T I   P E T  •  WORKSPACE");
-        brand.setFont(new Font("Segoe UI", Font.BOLD, 10));
-        brand.setForeground(BLUE);
-
-        JLabel title = new JLabel("Lịch làm việc Spa");
-        title.setFont(new Font("Segoe UI", Font.BOLD, 25));
-        title.setForeground(DARK_BLUE);
-
-        JLabel subtitle = new JLabel(
-                "Theo dõi và thực hiện các ca dịch vụ được phân công"
-        );
-        subtitle.setFont(new Font("Segoe UI", Font.PLAIN, 13));
-        subtitle.setForeground(TEXT);
-
-        titleLeft.add(brand);
-        titleLeft.add(Box.createVerticalStrut(5));
-        titleLeft.add(title);
-        titleLeft.add(Box.createVerticalStrut(4));
-        titleLeft.add(subtitle);
-
-        JLabel date = new JLabel(
-                new SimpleDateFormat("dd/MM/yyyy").format(new Date())
-        );
-        date.setFont(new Font("Segoe UI", Font.PLAIN, 12));
-        date.setForeground(TEXT);
-
-
-        JPanel right = new JPanel(new FlowLayout(FlowLayout.RIGHT));
-        right.setOpaque(false);
-        right.add(date);
-
-        titlePanel.add(titleLeft, BorderLayout.WEST);
-        titlePanel.add(right, BorderLayout.EAST);
-
-        p.add(titlePanel);
+        private JPanel taoHeader() {
+        // Panel này chưa được MainFrame đăng ký theo mã menu nên tự đặt tiêu đề.
+        TieuDeManHinhPanel p = new TieuDeManHinhPanel("Lịch làm việc Spa",
+                "Theo dõi và thực hiện các ca dịch vụ được phân công");
+        p.setBorder(new EmptyBorder(18, 0, 5, 0));
         return p;
     }
 
