@@ -43,6 +43,11 @@ public class AuthService {
             throw thongTinDangNhapKhongDung();
         }
 
+        if (nhanVien.isDoiMatKhauLanDau() && nhanVien.isMatKhauTamHetHan()) {
+            throw new IllegalArgumentException(
+                    "Mật khẩu tạm đã hết hạn, vui lòng bấm Quên mật khẩu để nhận mật khẩu tạm mới.");
+        }
+
         nhanVien.setMatKhau(null);
 
         nhanVienDangNhap =  nhanVien;

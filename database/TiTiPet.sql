@@ -9,6 +9,16 @@
  SQL Server 2012+; GO chay bang SSMS/sqlcmd.
  Chay file nay roi moi chay seed nhe
 */
+
+USE [master];
+GO
+IF DB_ID(N'TiTiPetDB') IS NOT NULL
+BEGIN
+    ALTER DATABASE [TiTiPetDB] SET SINGLE_USER WITH ROLLBACK IMMEDIATE;
+    DROP DATABASE [TiTiPetDB];
+END;
+GO
+
 SET NOCOUNT ON;
 GO
 IF DB_ID(N'TiTiPetDB') IS NULL
@@ -52,6 +62,36 @@ BEGIN
         CONSTRAINT PK_NhanVien PRIMARY KEY (maNV),
         CONSTRAINT UQ_NhanVien_TenDangNhap UNIQUE (tenDangNhap),
         CONSTRAINT CK_NhanVien_VaiTro CHECK (vaiTro IN ('THU_NGAN','THO_SPA','QUAN_LY'))
+    );
+END;
+GO
+
+-- 02b / NhanVien: email + mat khau tam (quen mat khau) va bang LichSuMatKhau.
+IF COL_LENGTH(N'dbo.NhanVien', N'email') IS NULL
+    ALTER TABLE dbo.NhanVien ADD email VARCHAR(120) NULL;
+GO
+IF COL_LENGTH(N'dbo.NhanVien', N'hetHanMatKhauTam') IS NULL
+    ALTER TABLE dbo.NhanVien ADD hetHanMatKhauTam DATETIME2 NULL;
+GO
+IF COL_LENGTH(N'dbo.NhanVien', N'doiMatKhauLanDau') IS NULL
+    ALTER TABLE dbo.NhanVien ADD doiMatKhauLanDau BIT NOT NULL
+        CONSTRAINT DF_NhanVien_DoiMatKhauLanDau DEFAULT (0);
+GO
+-- Email la duy nhat, nhieu dong NULL van hop le (unique index loc NULL).
+SET QUOTED_IDENTIFIER ON; -- bat buoc cho filtered index (sqlcmd mac dinh OFF)
+GO
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE object_id=OBJECT_ID(N'dbo.NhanVien') AND name=N'UX_NhanVien_Email')
+    CREATE UNIQUE INDEX UX_NhanVien_Email ON dbo.NhanVien(email) WHERE email IS NOT NULL;
+GO
+IF OBJECT_ID(N'dbo.LichSuMatKhau', N'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.LichSuMatKhau (
+        id          INT IDENTITY(1,1) NOT NULL,
+        maNV        VARCHAR(20)       NOT NULL,
+        matKhauBam  NVARCHAR(255)     NOT NULL,
+        ngayTao     DATETIME2         NOT NULL CONSTRAINT DF_LichSuMatKhau_NgayTao DEFAULT (SYSDATETIME()),
+        CONSTRAINT PK_LichSuMatKhau PRIMARY KEY (id),
+        CONSTRAINT FK_LichSuMatKhau_NhanVien FOREIGN KEY (maNV) REFERENCES dbo.NhanVien(maNV)
     );
 END;
 GO

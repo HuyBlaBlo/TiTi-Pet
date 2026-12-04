@@ -11,6 +11,7 @@
 USE [TiTiPetDB];
 GO
 SET NOCOUNT ON;
+SET QUOTED_IDENTIFIER ON; -- can cho filtered index UX_NhanVien_Email khi chay bang sqlcmd
 SET XACT_ABORT ON;
 BEGIN TRY
     BEGIN TRANSACTION;
@@ -19,6 +20,7 @@ BEGIN TRY
 IF OBJECT_ID(N'dbo.HoaDon',N'U') IS NULL OR OBJECT_ID(N'dbo.DoiTra',N'U') IS NULL
     OR COL_LENGTH(N'dbo.DichVuSpa', N'thoiLuongPhut') IS NULL
     OR COL_LENGTH(N'dbo.SanPham', N'giaNhap') IS NULL
+    OR COL_LENGTH(N'dbo.NhanVien', N'email') IS NULL
     OR COL_LENGTH(N'dbo.ChiTietHoaDon_DichVu', N'maLichHen') IS NULL
     OR COL_LENGTH(N'dbo.ChiTietHoaDon_DichVu', N'trangThaiBanGiao') IS NULL
     THROW 51032, N'Chua co schema day du. Chay TiTiPet.sql truoc.', 1;
@@ -39,14 +41,16 @@ IF EXISTS (SELECT 1 FROM dbo.NhanVien) OR EXISTS (SELECT 1 FROM dbo.KhachHang)
     DECLARE @ThoiDiemSeed DATETIME2(0) = SYSDATETIME();
     DECLARE @NgayGoc DATETIME2(0) = CONVERT(DATETIME2(0), CONVERT(DATE,@ThoiDiemSeed));
 
-    -- Nhan vien: tai khoan dang nhap bam BCrypt, co 3 vai tro.
-INSERT dbo.NhanVien(maNV, tenDangNhap, matKhau, hoTen, vaiTro, dangHoatDong) VALUES ('NV001', 'NV001', '$2a$12$ok.0k73UHE4BROWIzDJGDuimDxHPPa2v1t3gS9FjUO7V1iKaTYEPe', N'Nguyễn Thanh Hải', 'QUAN_LY', 1);
-INSERT dbo.NhanVien(maNV, tenDangNhap, matKhau, hoTen, vaiTro, dangHoatDong) VALUES ('NV002', 'NV002', '$2a$12$OK4evdzLj3j9/AU3FcTaWO.DnRZRn5oGKfKnU2rWnwT8u6W4qJxtK', N'Trần Thị Minh Anh', 'THU_NGAN', 1);
-INSERT dbo.NhanVien(maNV, tenDangNhap, matKhau, hoTen, vaiTro, dangHoatDong) VALUES ('NV003', 'NV003', '$2a$12$ANHqeZBNY6fJoWY50iyGU.Jv5myYAkBwV/zp469BZMbXtjkj82lHa', N'Lê Quốc Bảo', 'THU_NGAN', 1);
-INSERT dbo.NhanVien(maNV, tenDangNhap, matKhau, hoTen, vaiTro, dangHoatDong) VALUES ('NV004', 'NV004', '$2a$12$SBbm6uAqEJ7qJLTWmzAuzucK06gb69gZuI3Q.oNWKJMTuZzS4gjX.', N'Phạm Thị Ngọc Hân', 'THO_SPA', 1);
-INSERT dbo.NhanVien(maNV, tenDangNhap, matKhau, hoTen, vaiTro, dangHoatDong) VALUES ('NV005', 'NV005', '$2a$12$HFSTAn9ebelxvWNaWbk5bOGhtFSFcQxTRpzIDtDbhlICEr0PpJLYS', N'Võ Hoàng Nam', 'THO_SPA', 1);
-INSERT dbo.NhanVien(maNV, tenDangNhap, matKhau, hoTen, vaiTro, dangHoatDong) VALUES ('NV006', 'NV006', '$2a$12$vyYOQBLkhTN2PfUjPM5ec.3c/efQmONDWTPv/Yv7M16GDDrZ72bIC', N'Đặng Thanh Trúc', 'THO_SPA', 1);
-INSERT dbo.NhanVien(maNV, tenDangNhap, matKhau, hoTen, vaiTro, dangHoatDong) VALUES ('NV007', 'NV007', '$2a$12$cVzBpKroT1Az4LUxfMyFT.1nNhPWWJSSgTzw./kMNdLOEJp279NcC', N'Ngô Thị Khánh Linh', 'THU_NGAN', 0);
+-- Nhan vien: tai khoan dang nhap bam BCrypt , mat khau (TitiPet@123)
+    DECLARE @MatKhauChung NVARCHAR(255) = N'$2a$12$k1.sRajPzoFfGuthyDyTQulg4D8VMsLim7C.ayQmauH68SkzllIy2'
+
+INSERT dbo.NhanVien(maNV, tenDangNhap, matKhau, hoTen, vaiTro, dangHoatDong) VALUES ('NV001', 'NV001', @MatKhauChung, N'Nguyễn Thanh Hải', 'QUAN_LY', 1);
+INSERT dbo.NhanVien(maNV, tenDangNhap, matKhau, hoTen, vaiTro, dangHoatDong, email) VALUES ('NV002', 'NV002', @MatKhauChung, N'Trần Thị Minh Anh', 'THU_NGAN', 1, 'sprbehuy@gmail.com');
+INSERT dbo.NhanVien(maNV, tenDangNhap, matKhau, hoTen, vaiTro, dangHoatDong) VALUES ('NV003', 'NV003', @MatKhauChung, N'Lê Quốc Bảo', 'THU_NGAN', 1);
+INSERT dbo.NhanVien(maNV, tenDangNhap, matKhau, hoTen, vaiTro, dangHoatDong) VALUES ('NV004', 'NV004', @MatKhauChung, N'Phạm Thị Ngọc Hân', 'THO_SPA', 1);
+INSERT dbo.NhanVien(maNV, tenDangNhap, matKhau, hoTen, vaiTro, dangHoatDong) VALUES ('NV005', 'NV005', @MatKhauChung, N'Võ Hoàng Nam', 'THO_SPA', 1);
+INSERT dbo.NhanVien(maNV, tenDangNhap, matKhau, hoTen, vaiTro, dangHoatDong) VALUES ('NV006', 'NV006', @MatKhauChung, N'Đặng Thanh Trúc', 'THO_SPA', 1);
+INSERT dbo.NhanVien(maNV, tenDangNhap, matKhau, hoTen, vaiTro, dangHoatDong) VALUES ('NV007', 'NV007', @MatKhauChung, N'Ngô Thị Khánh Linh', 'THU_NGAN', 0);
     -- Khach hang: ten viet tu nhien, so dien thoai gia lap, nhieu hang thanh vien.
 INSERT dbo.KhachHang(maKH, hoTen, soDienThoai, hangTV, diemTichLuy) VALUES ('KH0001', N'Nguyễn Thị Thanh Mai', '0908000001', 'THUONG', 15);
 INSERT dbo.KhachHang(maKH, hoTen, soDienThoai, hangTV, diemTichLuy) VALUES ('KH0002', N'Trần Quốc Tuấn', '0908000002', 'THUONG', 21);

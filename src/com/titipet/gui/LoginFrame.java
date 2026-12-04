@@ -2,6 +2,8 @@ package com.titipet.gui;
 
 import com.formdev.flatlaf.FlatLightLaf;
 import com.titipet.bus.AuthService;
+import com.titipet.bus.MatKhauService;
+import com.titipet.gui.dialog.ForgotPasswordDialog;
 import com.titipet.entity.NhanVien;
 import com.titipet.util.RoundedPannel;
 
@@ -34,8 +36,13 @@ public class LoginFrame extends JFrame {
     private static final int BREAKPOINT = 850;
 
     public LoginFrame(AuthService authService) {
+        this(authService, null);
+    }
+
+    /** thongBaoBanDau: ví dụ thông báo đổi mật khẩu thành công; null nếu không có. */
+    public LoginFrame(AuthService authService, String thongBaoBanDau) {
         setTitle("TiTiPet - Đăng nhập");
-        LoginView view = new LoginView(Objects.requireNonNull(authService));
+        LoginView view = new LoginView(Objects.requireNonNull(authService), thongBaoBanDau);
 
         setDefaultCloseOperation(EXIT_ON_CLOSE);
         setContentPane(view);
@@ -67,6 +74,9 @@ public class LoginFrame extends JFrame {
         private final JPasswordField txtMatKhau = new JPasswordField();
         private final JButton btnHienMatKhau = new JButton();
         private final JButton btnDangNhap = new JButton("ĐĂNG NHẬP");
+        private final JButton btnQuenMatKhau = new JButton("Quên mật khẩu?");
+        private final JPanel quenMatKhauRow = new JPanel(new FlowLayout(FlowLayout.RIGHT, 0, 0));
+        private final MatKhauService matKhauService = new MatKhauService();
         private final JLabel lblThongBao = new JLabel(" ");
         private final JLabel title = new JLabel("Đăng nhập");
         private final JLabel subtitle = new JLabel("Chào mừng bạn quay trở lại !");
@@ -80,7 +90,7 @@ public class LoginFrame extends JFrame {
         private boolean wide = true;
         private double scale = 1;
 
-        private LoginView(AuthService authService) {
+        private LoginView(AuthService authService, String thongBaoBanDau) {
             super(new GridBagLayout());
             this.authService = authService;
             setBackground(BACKGROUND);
@@ -134,11 +144,20 @@ public class LoginFrame extends JFrame {
             addRow(txtTenDangNhap, 3, 18);
             addRow(passwordLabel, 4, 52);
             addRow(txtMatKhau, 5, 26);
-            addRow(btnDangNhap, 6, 96);
-            addRow(lblThongBao, 7, 14);
-            addRow(footer, 8, 86);
+            btnQuenMatKhau.setName("quenMatKhau");
+            btnQuenMatKhau.setBorderPainted(false);
+            btnQuenMatKhau.setContentAreaFilled(false);
+            btnQuenMatKhau.setFocusPainted(false);
+            btnQuenMatKhau.setForeground(DARK_BLUE);
+            btnQuenMatKhau.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+            quenMatKhauRow.setOpaque(false);
+            quenMatKhauRow.add(btnQuenMatKhau);
+            addRow(quenMatKhauRow, 6, 10);
+            addRow(btnDangNhap, 7, 70);
+            addRow(lblThongBao, 8, 14);
+            addRow(footer, 9, 86);
             GridBagConstraints filler = new GridBagConstraints();
-            filler.gridy = 9;
+            filler.gridy = 10;
             filler.weighty = 1;
             form.add(Box.createGlue(), filler);
 
@@ -154,6 +173,11 @@ public class LoginFrame extends JFrame {
 
             btnHienMatKhau.addActionListener(event -> togglePassword());
             btnDangNhap.addActionListener(event -> dangNhap());
+            btnQuenMatKhau.addActionListener(event -> moQuenMatKhau());
+            if (thongBaoBanDau != null && !thongBaoBanDau.isBlank()) {
+                lblThongBao.setForeground(new Color(22, 128, 60));
+                lblThongBao.setText(thongBaoBanDau);
+            }
             DocumentListener listener = new DocumentListener() {
                 public void insertUpdate(DocumentEvent event) { updateLoginButton(); }
                 public void removeUpdate(DocumentEvent event) { updateLoginButton(); }
@@ -252,6 +276,7 @@ public class LoginFrame extends JFrame {
             lblThongBao.setFont(font(Font.PLAIN, px(20)));
             footerLabel.setFont(font(Font.PLAIN, px(23)));
             btnDangNhap.setFont(font(Font.BOLD, px(28)));
+            btnQuenMatKhau.setFont(font(Font.PLAIN, px(22)));
             txtTenDangNhap.setMargin(new Insets(px(10), px(16), px(10), px(16)));
             txtMatKhau.setMargin(new Insets(px(10), px(16), px(10), px(16)));
             txtTenDangNhap.putClientProperty("JTextField.leadingIcon", new FormIcon("user", px(40)));
@@ -360,6 +385,11 @@ public class LoginFrame extends JFrame {
                     }
                 }
             }.execute();
+        }
+
+        private void moQuenMatKhau() {
+            new ForgotPasswordDialog(SwingUtilities.getWindowAncestor(this), matKhauService,
+                    txtTenDangNhap.getText()).setVisible(true);
         }
 
         private void showError(String message) {

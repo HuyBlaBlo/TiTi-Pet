@@ -15,6 +15,10 @@ public class TopBarPanel extends JPanel {
     private final JTextField searchField = new JTextField();
 
     public TopBarPanel(String tenNhanVien, String vaiTro, Runnable onLogout) {
+        this(tenNhanVien, vaiTro, onLogout, null);
+    }
+
+    public TopBarPanel(String tenNhanVien, String vaiTro, Runnable onLogout, Runnable onDoiMatKhau) {
         super(new BorderLayout(24, 0));
         setBackground(Color.WHITE);
         setPreferredSize(new Dimension(0, 76));
@@ -23,7 +27,7 @@ public class TopBarPanel extends JPanel {
                 new EmptyBorder(16, 30, 16, 28)));
         add(taoDuongDan(), BorderLayout.WEST);
         add(taoTimKiem(), BorderLayout.CENTER);
-        add(taoTaiKhoan(tenNhanVien, vaiTro, onLogout), BorderLayout.EAST);
+        add(taoTaiKhoan(tenNhanVien, vaiTro, onLogout, onDoiMatKhau), BorderLayout.EAST);
 
         // cửa sổ hẹp ưu tiên tiêu đề và tài khoản thay vì bóp nhỏ ô tìm kiếm
         addComponentListener(new ComponentAdapter() {
@@ -63,7 +67,7 @@ public class TopBarPanel extends JPanel {
         return center;
     }
 
-    private JPanel taoTaiKhoan(String name, String role, Runnable onLogout) {
+    private JPanel taoTaiKhoan(String name, String role, Runnable onLogout, Runnable onDoiMatKhau) {
         JPanel right = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 2));
         right.setOpaque(false);
         JButton help = new JButton("ⓘ  Hướng dẫn sử dụng");
@@ -102,6 +106,11 @@ public class TopBarPanel extends JPanel {
         right.add(details);
 
         JPopupMenu accountMenu = new JPopupMenu();
+        if (onDoiMatKhau != null) {
+            JMenuItem doiMatKhau = new JMenuItem("Đổi mật khẩu");
+            doiMatKhau.addActionListener(event -> onDoiMatKhau.run());
+            accountMenu.add(doiMatKhau);
+        }
         JMenuItem logout = new JMenuItem("Đăng xuất");
         logout.addActionListener(event -> onLogout.run());
         accountMenu.add(logout);
