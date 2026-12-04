@@ -286,7 +286,7 @@ public class ChotCaPanel extends JPanel {
                 )
         );
 
-        JButton help = new JButton("ⓘ  Hướng dẫn sử dụng");
+        JButton help = new JButton("Hướng dẫn sử dụng");
         help.setFont(new Font("Segoe UI", Font.BOLD, 11));
         help.setForeground(NAVY);
         help.setBackground(WHITE);
@@ -678,7 +678,7 @@ private void moCa() {
 
 
                         loiKhongCoCa.setText(
-                                "Cần mở ca tại UC006 trước khi gửi phiếu."
+                                "Cần mở ca"
                         );
 
                         thongBao.setText(
