@@ -8,6 +8,7 @@ import com.titipet.entity.enums.LoaiThuCungApDung;
 import com.titipet.entity.enums.VaiTro;
 import com.titipet.gui.dialog.CapNhatThuCungDialog;
 import com.titipet.gui.dialog.ThemThuCungDialog;
+import com.titipet.gui.component.TieuDeManHinhPanel;
 import com.titipet.util.RoundedPannel;
 
 import javax.swing.*;
@@ -142,7 +143,18 @@ public class ThuCungPanel extends JPanel{
 
         topBar.add(searchFilterGroup, BorderLayout.WEST);
         topBar.add(btnThem, BorderLayout.EAST);
-        add(topBar, BorderLayout.NORTH);
+        // Header dùng chung nằm trên cùng, thanh tìm kiếm/bộ lọc nằm ngay dưới.
+        JPanel dauTrang = new JPanel();
+        dauTrang.setOpaque(false);
+        dauTrang.setLayout(new BoxLayout(dauTrang, BoxLayout.Y_AXIS));
+        TieuDeManHinhPanel tieuDe = new TieuDeManHinhPanel(
+                "Tra cứu hồ sơ thú cưng theo số điện thoại chủ nuôi");
+        tieuDe.setAlignmentX(Component.LEFT_ALIGNMENT);
+        topBar.setAlignmentX(Component.LEFT_ALIGNMENT);
+        dauTrang.add(tieuDe);
+        dauTrang.add(Box.createVerticalStrut(16));
+        dauTrang.add(topBar);
+        add(dauTrang, BorderLayout.NORTH);
 
         // 2. KHU VỰC LƯỚI THẺ (CARD GRID PANEL)
         // Sử dụng GridLayout linh hoạt: tự động chia nhiều cột dựa trên kích thước panel
