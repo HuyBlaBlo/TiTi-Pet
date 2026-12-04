@@ -1,5 +1,6 @@
 package com.titipet.gui.panel;
 
+import com.titipet.gui.component.TieuDeManHinhPanel;
 import com.titipet.bus.HoaDonService;
 import com.titipet.gui.dialog.HoaDonChiTietDialog;
 import com.titipet.dao.HoaDonDAO.HoaDonChiTiet;
@@ -64,15 +65,8 @@ public final class HoaDonPanel extends JPanel {
         content.setBorder(new EmptyBorder(28, 28, 24, 28));
         add(content, BorderLayout.CENTER);
 
-        JPanel heading = trong(new BorderLayout(12, 8));
-        JPanel titles = trong(new GridLayout(3, 1, 0, 4));
-        titles.add(chu("T I T I P E T  ·  W O R K S P A C E", 10, BLUE, true));
-        titles.add(chu("Hóa đơn & lịch sử giao dịch", 26, NAVY, true));
-        titles.add(chu("Tra cứu, xem chi tiết và in hóa đơn; theo dõi kênh bán hàng", 12, MUTED, false));
-        heading.add(titles, BorderLayout.CENTER);
-        JLabel hint = chu("●  Dữ liệu từ SQL Server", 11, BLUE, true);
-        hint.setHorizontalAlignment(SwingConstants.RIGHT);
-        heading.add(hint, BorderLayout.EAST);
+        TieuDeManHinhPanel heading = new TieuDeManHinhPanel(
+                "Tra cứu, xem chi tiết và in hóa đơn; theo dõi kênh bán hàng");
         content.add(heading, BorderLayout.NORTH);
 
         JPanel card = trong(new BorderLayout(0, 20));

@@ -1,5 +1,6 @@
 package com.titipet.gui.panel;
 
+import com.titipet.gui.component.TieuDeManHinhPanel;
 import com.titipet.bus.AuthService;
 import com.titipet.bus.KhachHangService;
 import com.titipet.connectDB.ConnectDB;
@@ -53,9 +54,6 @@ public class KhachHangPanel extends JPanel{
     private JLabel lblHangKimCuong;
     
     // Nhãn hiển thị ngày và trạng thái ca làm việc
-    private JLabel lblNgayHienTai;
-    private JLabel lblTrangThaiCa;
-    private RoundedPannel statusBadge;
     
     // 2. BẢNG MÀU CHUẨN FLAT DESIGN ĐỒNG BỘ TOÀN HỆ THỐNG
     private static final Color COLOR_BG = new Color(245, 247, 251);           // Nền xám nhạt toàn màn hình
@@ -143,79 +141,10 @@ public class KhachHangPanel extends JPanel{
     /**
      * Dựng khối tiêu đề trang và các huy hiệu trạng thái ca làm việc
      */
-    private JPanel createHeaderSection() {
-        JPanel panel = new JPanel(new BorderLayout());
-        panel.setOpaque(false); // Trong suốt để lấy nền chung
-
-        // Cụm văn bản tiêu đề bên trái
-        JPanel titlePanel = new JPanel();
-        titlePanel.setLayout(new BoxLayout(titlePanel, BoxLayout.Y_AXIS));
-        titlePanel.setOpaque(false);
-
-        JLabel lblSub = new JLabel("TI TI PET - WORKSPACE");
-        lblSub.setFont(new Font("Segoe UI", Font.BOLD, 11));
-        lblSub.setForeground(COLOR_TEXT_MUTED);
-
-        JLabel lblMain = new JLabel("Quản lý khách hàng & VIP");
-        lblMain.setFont(new Font("Segoe UI", Font.BOLD, 22));
-        lblMain.setForeground(COLOR_TEXT_DARK);
-
-        JLabel lblDesc = new JLabel("Lịch sử mua hàng, cấp thành viên và điểm tích lũy");
-        lblDesc.setFont(new Font("Segoe UI", Font.PLAIN, 13));
-        lblDesc.setForeground(COLOR_TEXT_MUTED);
-
-        titlePanel.add(lblSub);
-        titlePanel.add(Box.createVerticalStrut(2));
-        titlePanel.add(lblMain);
-        titlePanel.add(Box.createVerticalStrut(2));
-        titlePanel.add(lblDesc);
-
-        // Cụm huy hiệu hiển thị ngày tháng và ca làm việc bên phải
-        JPanel rightActions = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 0));
-        rightActions.setOpaque(false);
-
-        // 1. Huy hiệu ngày: Tự động lấy ngày hiện tại của máy tính
-        RoundedPannel dateBadge = new RoundedPannel(Color.WHITE, 12);
-        dateBadge.setLayout(new FlowLayout(FlowLayout.CENTER, 10, 6));
-        String ngayHomNay = java.time.LocalDate.now().format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy"));
-        lblNgayHienTai = new JLabel(ngayHomNay);
-        lblNgayHienTai.setFont(new Font("Segoe UI", Font.PLAIN, 12));
-        lblNgayHienTai.setForeground(COLOR_TEXT_DARK);
-        dateBadge.add(lblNgayHienTai);
-
-        // 2. Huy hiệu trạng thái ca: Mặc định an toàn "Chưa mở ca"
-        statusBadge = new RoundedPannel(new Color(254, 243, 199), 12);
-        statusBadge.setLayout(new FlowLayout(FlowLayout.CENTER, 10, 6));
-        lblTrangThaiCa = new JLabel("● Chưa mở ca");
-        lblTrangThaiCa.setFont(new Font("Segoe UI", Font.BOLD, 12));
-        lblTrangThaiCa.setForeground(new Color(217, 119, 6));
-        statusBadge.add(lblTrangThaiCa);
-
-        rightActions.add(dateBadge);
-        rightActions.add(statusBadge);
-
-        panel.add(titlePanel, BorderLayout.WEST);
-        panel.add(rightActions, BorderLayout.EAST);
-        return panel;
+        private JPanel createHeaderSection() {
+        return new TieuDeManHinhPanel("Lịch sử mua hàng, cấp thành viên và điểm tích lũy");
     }
     
-    /**
-     * Phương thức public để thành viên làm module "Mở ca / Chốt ca"
-     * có thể gọi cập nhật trạng thái từ MainFrame mà không cần can thiệp code nội bộ.
-     */
-    public void capNhatTrangThaiCa(boolean daMoCa) {
-        if (daMoCa) {
-            statusBadge.setBackground(new Color(220, 252, 231)); // Nền xanh lá nhạt
-            lblTrangThaiCa.setText("● Đang trong ca");
-            lblTrangThaiCa.setForeground(new Color(22, 163, 74)); // Chữ xanh lá
-        } else {
-            statusBadge.setBackground(new Color(254, 243, 199)); // Nền vàng cam
-            lblTrangThaiCa.setText("● Chưa mở ca");
-            lblTrangThaiCa.setForeground(new Color(217, 119, 6)); // Chữ vàng cam
-        }
-        statusBadge.repaint();
-    }
-
     // KHỐI 2: 4 THẺ THỐNG KÊ (METRICS KPI)
     /**
      * Dựng hàng ngang gồm 4 thẻ KPI thống kê số lượng thành viên theo từng cấp bậc

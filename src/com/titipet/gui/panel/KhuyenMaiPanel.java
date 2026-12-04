@@ -1,5 +1,6 @@
 package com.titipet.gui.panel;
 
+import com.titipet.gui.component.TieuDeManHinhPanel;
 import com.titipet.bus.AuthService;
 import com.titipet.bus.KhuyenMaiService;
 import com.titipet.entity.KhuyenMai;
@@ -109,50 +110,8 @@ public class KhuyenMaiPanel extends JPanel {
     }
 
     // 1. HEADER SECTION
-    private JPanel createHeaderSection() {
-        JPanel panel = new JPanel(new BorderLayout());
-        panel.setOpaque(false);
-
-        JPanel titlePanel = new JPanel();
-        titlePanel.setLayout(new BoxLayout(titlePanel, BoxLayout.Y_AXIS));
-        titlePanel.setOpaque(false);
-
-        JLabel lblSub = new JLabel("TI TI PET - WORKSPACE");
-        lblSub.setFont(new Font("Segoe UI", Font.BOLD, 11));
-        lblSub.setForeground(COLOR_TEXT_MUTED);
-
-        JLabel lblMain = new JLabel("Chương trình khuyến mãi");
-        lblMain.setFont(new Font("Segoe UI", Font.BOLD, 22));
-        lblMain.setForeground(COLOR_TEXT_DARK);
-
-        titlePanel.add(lblSub);
-        titlePanel.add(Box.createVerticalStrut(2));
-        titlePanel.add(lblMain);
-
-        // Huy hiệu góc phải
-        JPanel rightActions = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 0));
-        rightActions.setOpaque(false);
-
-        RoundedPannel dateBadge = new RoundedPannel(Color.WHITE, 12);
-        dateBadge.setLayout(new FlowLayout(FlowLayout.CENTER, 10, 6));
-        JLabel lblDate = new JLabel(LocalDate.now().format(DF_DATE));
-        lblDate.setFont(new Font("Segoe UI", Font.PLAIN, 12));
-        lblDate.setForeground(COLOR_TEXT_DARK);
-        dateBadge.add(lblDate);
-
-        RoundedPannel statusBadge = new RoundedPannel(new Color(254, 243, 199), 12);
-        statusBadge.setLayout(new FlowLayout(FlowLayout.CENTER, 10, 6));
-        JLabel lblStatus = new JLabel("● Chưa mở ca");
-        lblStatus.setFont(new Font("Segoe UI", Font.BOLD, 12));
-        lblStatus.setForeground(new Color(217, 119, 6));
-        statusBadge.add(lblStatus);
-
-        rightActions.add(dateBadge);
-        rightActions.add(statusBadge);
-
-        panel.add(titlePanel, BorderLayout.WEST);
-        panel.add(rightActions, BorderLayout.EAST);
-        return panel;
+        private JPanel createHeaderSection() {
+        return new TieuDeManHinhPanel("Tạo và quản lý chương trình khuyến mãi áp dụng cho đơn hàng");
     }
 
     // 2. KHỐI BẢNG DANH SÁCH CHƯƠNG TRÌNH KHUYẾN MÃI

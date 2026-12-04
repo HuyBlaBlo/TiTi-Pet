@@ -1,5 +1,6 @@
 package com.titipet.gui.panel;
 
+import com.titipet.gui.component.TieuDeManHinhPanel;
 import com.titipet.bus.AuthService;
 import com.titipet.bus.KhoService;
 import com.titipet.bus.SanPhamService;
@@ -8,7 +9,6 @@ import com.titipet.entity.ThucAn;
 import com.titipet.entity.enums.VaiTro;
 import com.titipet.gui.dialog.NhapKhoDialog;
 import com.titipet.gui.dialog.ThemSanPhamDialog;
-import com.titipet.gui.HuongDanSuDung;
 import com.titipet.gui.dialog.CapNhatSanPhamDialog;
 import com.titipet.gui.dialog.LichSuNhapKhoDialog;
 import com.titipet.util.RoundedPannel;
@@ -62,9 +62,6 @@ public class KhoPanel extends JPanel {
     private JLabel lblKpiHetHan;
 
     // HUY HIỆU CA LÀM VIỆC
-    private JLabel lblNgayHienTai;
-    private JLabel lblTrangThaiCa;
-    private RoundedPannel statusBadge;
 
     // BẢNG MÀU CHUẨN FLAT DESIGN
     private static final Color COLOR_BG = new Color(245, 247, 251);
@@ -144,80 +141,8 @@ public class KhoPanel extends JPanel {
 
     // 1. HEADER SECTION
     private JPanel createHeaderSection() {
-        JPanel panel = new JPanel(new BorderLayout());
-        panel.setOpaque(false);
-
-        JPanel titlePanel = new JPanel();
-        titlePanel.setLayout(new BoxLayout(titlePanel, BoxLayout.Y_AXIS));
-        titlePanel.setOpaque(false);
-
-        JLabel lblSub = new JLabel("TI TI PET - WORKSPACE");
-        lblSub.setFont(new Font("Segoe UI", Font.BOLD, 11));
-        lblSub.setForeground(COLOR_TEXT_MUTED);
-
-        JLabel lblMain = new JLabel("Quản lý kho & hạn sử dụng");
-        lblMain.setFont(new Font("Segoe UI", Font.BOLD, 22));
-        lblMain.setForeground(COLOR_TEXT_DARK);
-
-        JLabel lblDesc = new JLabel("Nhập hàng, số lượng tồn và cảnh báo cận hạn");
-        lblDesc.setFont(new Font("Segoe UI", Font.PLAIN, 13));
-        lblDesc.setForeground(COLOR_TEXT_MUTED);
-
-        titlePanel.add(lblSub);
-        titlePanel.add(Box.createVerticalStrut(2));
-        titlePanel.add(lblMain);
-        titlePanel.add(Box.createVerticalStrut(2));
-        titlePanel.add(lblDesc);
-
-        JPanel rightActions = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 0));
-        rightActions.setOpaque(false);
-
-        RoundedPannel dateBadge = new RoundedPannel(Color.WHITE, 12);
-        dateBadge.setLayout(new FlowLayout(FlowLayout.CENTER, 10, 6));
-        String ngayHomNay = java.time.LocalDate.now().format(DF_DATE);
-        lblNgayHienTai = new JLabel(ngayHomNay);
-        lblNgayHienTai.setFont(new Font("Segoe UI", Font.PLAIN, 12));
-        lblNgayHienTai.setForeground(COLOR_TEXT_DARK);
-        dateBadge.add(lblNgayHienTai);
-
-        statusBadge = new RoundedPannel(new Color(254, 243, 199), 12);
-        statusBadge.setLayout(new FlowLayout(FlowLayout.CENTER, 10, 6));
-        lblTrangThaiCa = new JLabel("● Chưa mở ca");
-        lblTrangThaiCa.setFont(new Font("Segoe UI", Font.BOLD, 12));
-        lblTrangThaiCa.setForeground(new Color(217, 119, 6));
-        statusBadge.add(lblTrangThaiCa);
-
-        rightActions.add(dateBadge);
-        rightActions.add(statusBadge);
-
-        JButton help = new JButton("Hướng dẫn sử dụng");
-        help.setFont(new Font("Segoe UI", Font.BOLD, 12));
-        help.setForeground(COLOR_TEXT_DARK);
-        help.setBackground(Color.WHITE);
-        help.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-        help.setFocusPainted(false);
-        help.putClientProperty("FlatLaf.style",
-                "arc: 12; focusWidth: 0; borderWidth: 1; borderColor: #DEE8F7; margin: 7,12,7,12");
-        help.addActionListener(event -> HuongDanSuDung.moTrang(this, "kho"));
-        rightActions.add(help);
-
-        panel.add(titlePanel, BorderLayout.WEST);
-        panel.add(rightActions, BorderLayout.EAST);
+        TieuDeManHinhPanel panel = new TieuDeManHinhPanel("Nhập hàng, số lượng tồn và cảnh báo cận hạn");
         return panel;
-    }
-
-    public void capNhatTrangThaiCa(boolean daMoCa) {
-        if (statusBadge == null || lblTrangThaiCa == null) return;
-        if (daMoCa) {
-            statusBadge.setBackground(new Color(220, 252, 231));
-            lblTrangThaiCa.setText("● Đang trong ca");
-            lblTrangThaiCa.setForeground(new Color(22, 163, 74));
-        } else {
-            statusBadge.setBackground(new Color(254, 243, 199));
-            lblTrangThaiCa.setText("● Chưa mở ca");
-            lblTrangThaiCa.setForeground(new Color(217, 119, 6));
-        }
-        statusBadge.repaint();
     }
 
     // 2. BỐN THẺ KPI THỐNG KÊ (METRICS SECTION)

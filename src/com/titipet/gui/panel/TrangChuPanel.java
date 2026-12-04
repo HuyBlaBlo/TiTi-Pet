@@ -7,6 +7,7 @@ import com.titipet.entity.NhanVien;
 import com.titipet.entity.enums.VaiTro;
 import com.titipet.gui.MainFrame;
 import com.titipet.gui.PosUI;
+import com.titipet.gui.component.TieuDeManHinhPanel;
 
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
@@ -34,8 +35,6 @@ public class TrangChuPanel extends JPanel {
     private final TrangChuService service;
     private final VaiTro vaiTro;
     private final Consumer<String> chonMenu;
-    private final JLabel ngay = label("", 12, MUTED, false);
-    private final JLabel trangThaiCa = label("Đang tải trạng thái ca...", 12, MUTED, true);
     private final JLabel thongBao = label("", 12, new Color(176, 48, 48), false);
     private final JLabel[] giaTriThe = new JLabel[4];
     private final JLabel[] ghiChuThe = new JLabel[4];
@@ -52,12 +51,6 @@ public class TrangChuPanel extends JPanel {
                 .orElseThrow(() -> new IllegalStateException("Chưa có vai trò đăng nhập."));
         this.service = new TrangChuService(authService);
         this.chonMenu = Objects.requireNonNull(chonMenu);
-        // Cả ngày và trạng thái ca dùng ảnh có sẵn, không dùng ký tự làm icon.
-        ngay.setIcon(iconTheoAnh("📆.png", 17).getIcon());
-        ngay.setIconTextGap(6);
-        trangThaiCa.setIcon(iconTheoAnh(vaiTro == VaiTro.THO_SPA
-                ? "✂.png" : "🐾.png", 17).getIcon());
-        trangThaiCa.setIconTextGap(6);
         setLayout(new BorderLayout());
         setBackground(BG);
 
@@ -65,9 +58,7 @@ public class TrangChuPanel extends JPanel {
         noiDung.setLayout(new BoxLayout(noiDung, BoxLayout.Y_AXIS));
         noiDung.setBackground(BG);
         noiDung.setBorder(new EmptyBorder(26, 28, 30, 28));
-        JPanel dauTrang = tieuDe();
-        dauTrang.setMaximumSize(new Dimension(Integer.MAX_VALUE, 92));
-        noiDung.add(dauTrang);
+        noiDung.add(tieuDe());
         // Lỗi tải dữ liệu nằm ngay đầu trang để người dùng thấy dù chưa cuộn xuống.
         thongBao.setVisible(false);
         noiDung.add(thongBao);
@@ -119,21 +110,26 @@ public class TrangChuPanel extends JPanel {
         tacVuTai.execute();
     }
 
+    /**
+     * Header dùng chung. Trang chủ vẫn tự đặt tiêu đề theo vai trò (Thợ Spa / Thu ngân /
+     * Quản lý) vì tên menu "Trang chủ" sẽ làm mất thông tin này.
+     * Trạng thái ca do MainFrame cập nhật cho mọi header, nên Trang chủ không tự tính lại.
+     */
     private JPanel tieuDe() {
-        JPanel p = trong(new BorderLayout());
-        JPanel ten = cot();
-        ten.add(label("TI TI PET • WORKSPACE", 10, BLUE, true));
-        ten.add(label(vaiTro == VaiTro.THO_SPA ? "Công việc Spa của tôi"
-                : vaiTro == VaiTro.THU_NGAN ? "Tổng quan ca và lịch hẹn" : "Tổng quan cửa hàng",
-                27, NAVY, true));
-        ten.add(label(vaiTro == VaiTro.THO_SPA
-                ? "Lịch và dịch vụ được phân công cho bạn"
-                : "Hoạt động TiTi Pet trong một màn hình", 12, MUTED, false));
-        p.add(ten, BorderLayout.WEST);
-        JPanel benPhai = trong(new FlowLayout(FlowLayout.RIGHT, 10, 0));
-        benPhai.add(ngay);
-        benPhai.add(trangThaiCa);
-        p.add(benPhai, BorderLayout.EAST);
+        TieuDeManHinhPanel p = new TieuDeManHinhPanel(
+                vaiTro == VaiTro.THO_SPA ? "Công việc Spa của tôi"
+                        : vaiTro == VaiTro.THU_NGAN ? "Tổng quan ca và lịch hẹn" : "Tổng quan cửa hàng",
+                vaiTro == VaiTro.THO_SPA
+                        ? "Lịch và dịch vụ được phân công cho bạn"
+                        : "Hoạt động TiTi Pet trong một màn hình");
+        if (vaiTro == VaiTro.THO_SPA) {
+            // Thợ Spa không gắn với ca mở/chốt: giữ nhãn cũ "Lịch được phân công".
+            p.setHienThiCa(false);
+            JLabel lich = label("Lịch được phân công", 12, MUTED, true);
+            lich.setIcon(iconTheoAnh("✂.png", 17).getIcon());
+            lich.setIconTextGap(6);
+            p.themBenPhai(lich);
+        }
         return p;
     }
 
@@ -307,11 +303,6 @@ public class TrangChuPanel extends JPanel {
             thongBao.setVisible(true);
             return;
         }
-        ngay.setText(d.ngay().format(DATE));
-        trangThaiCa.setText(vaiTro == VaiTro.THO_SPA ? "Lịch được phân công"
-                : d.caHienTai().map(c ->
-                ("DANG_MO".equals(c.trangThai()) ? "Ca đang mở" : "Ca chờ xác nhận"))
-                .orElse("Chưa mở ca"));
         TrangChuDAO.SoLieu s = d.soLieu();
         if (vaiTro == VaiTro.THO_SPA) {
             giaTriThe[0].setText(String.valueOf(s.lichHenHomNay()));

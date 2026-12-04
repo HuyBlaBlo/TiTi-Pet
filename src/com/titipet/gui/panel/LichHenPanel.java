@@ -1,5 +1,6 @@
 package com.titipet.gui.panel;
 
+import com.titipet.gui.component.TieuDeManHinhPanel;
 import com.titipet.bus.KhachHangService;
 import com.titipet.dao.DichVuSpaDAO;
 import com.titipet.dao.LichHenDAO;
@@ -100,44 +101,8 @@ public class LichHenPanel extends JPanel {
     }
 
     private JPanel createHeader() {
-        JPanel header = new JPanel(new BorderLayout(12, 0));
-        header.setOpaque(false);
-
-        JPanel titleGroup = new JPanel();
-        titleGroup.setOpaque(false);
-        titleGroup.setLayout(new BoxLayout(titleGroup, BoxLayout.Y_AXIS));
-
-        JLabel breadcrumb = new JLabel("TI TI PET  •  WORKSPACE");
-        breadcrumb.setFont(new Font("Segoe UI", Font.BOLD, 10));
-        breadcrumb.setForeground(COLOR_BLUE);
-
-        JLabel title = new JLabel("Đặt lịch hẹn Spa");
-        title.setFont(new Font("Segoe UI", Font.BOLD, 23));
-        title.setForeground(COLOR_TEXT);
-
-        JLabel description = new JLabel("Kiểm tra khung giờ, phân công thợ và tiếp nhận đặt lịch đa kênh");
-        description.setFont(new Font("Segoe UI", Font.PLAIN, 12));
-        description.setForeground(COLOR_MUTED);
-
-        titleGroup.add(breadcrumb);
-        titleGroup.add(Box.createVerticalStrut(4));
-        titleGroup.add(title);
-        titleGroup.add(Box.createVerticalStrut(3));
-        titleGroup.add(description);
-
-        JPanel badges = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 4));
-        badges.setOpaque(false);
-        badges.add(createBadge(LocalDate.now().format(DATE_FORMAT), Color.WHITE, COLOR_MUTED));
-        badges.add(createBadge("● Chưa mở ca", new Color(255, 247, 224), new Color(190, 119, 20)));
-        JButton btnRefresh = createButton("Làm mới", Color.WHITE, COLOR_TEXT, false);
-        btnRefresh.addActionListener(e -> {
-            loadComboboxData();
-            loadLichHenTheoNgay(parseNgay(txtNgayLich.getText()));
-        });
-        badges.add(btnRefresh);
-
-        header.add(titleGroup, BorderLayout.WEST);
-        header.add(badges, BorderLayout.EAST);
+        TieuDeManHinhPanel header = new TieuDeManHinhPanel(
+                "Kiểm tra khung giờ, phân công thợ và tiếp nhận đặt lịch đa kênh");
         return header;
     }
 
@@ -678,16 +643,6 @@ public class LichHenPanel extends JPanel {
         button.setBorder(new EmptyBorder(primary ? 10 : 8, primary ? 12 : 10, primary ? 10 : 8, primary ? 12 : 10));
         button.setOpaque(true);
         return button;
-    }
-
-    private JPanel createBadge(String text, Color bg, Color fg) {
-        RoundedPannel badge = new RoundedPannel(bg, 12);
-        badge.setLayout(new FlowLayout(FlowLayout.CENTER, 8, 5));
-        JLabel label = new JLabel(text);
-        label.setFont(new Font("Segoe UI", Font.BOLD, 10));
-        label.setForeground(fg);
-        badge.add(label);
-        return badge;
     }
 
     private void loadComboboxData() {

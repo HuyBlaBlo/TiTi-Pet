@@ -1,14 +1,13 @@
 
 package com.titipet.gui.panel;
 
+import com.titipet.gui.component.TieuDeManHinhPanel;
 import com.titipet.dao.LichThoSpaDAO;
 import com.titipet.connectDB.ConnectDB;
 
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
 import java.awt.*;
-import java.text.SimpleDateFormat;
-import java.util.Date;
 import java.util.List;
 
 public class LichThoSpaPanel extends JPanel {
@@ -84,69 +83,9 @@ public class LichThoSpaPanel extends JPanel {
 
     // ================= HEADER =================
 
-    private JPanel taoHeader() {
-        JPanel p = new JPanel();
-        p.setLayout(new BoxLayout(p, BoxLayout.Y_AXIS));
-        p.setBackground(BG);
-
-        JPanel breadcrumb = new JPanel(new BorderLayout());
-        breadcrumb.setBackground(Color.WHITE);
-        breadcrumb.setBorder(new EmptyBorder(10, 25, 10, 25));
-
-//        JLabel lblBread = new JLabel(
-//            "Quản lý cửa hàng   ›   Điều phối & thực hiện Spa"
-//        );
-//        lblBread.setFont(new Font("Segoe UI", Font.PLAIN, 12));
-//        lblBread.setForeground(TEXT);
-//
-//        breadcrumb.add(lblBread, BorderLayout.WEST);
-//
-//        JLabel lblUser = new JLabel("Quản lý TiTi Pet");
-//        lblUser.setFont(new Font("Segoe UI", Font.PLAIN, 12));
-//        lblUser.setForeground(DARK_BLUE);
-//
-//        breadcrumb.add(lblUser, BorderLayout.EAST);
-
-        JPanel titlePanel = new JPanel(new BorderLayout());
-        titlePanel.setBackground(BG);
-        titlePanel.setBorder(new EmptyBorder(3, 0, 5, 0));
-
-        JPanel titleLeft = new JPanel();
-        titleLeft.setLayout(new BoxLayout(titleLeft, BoxLayout.Y_AXIS));
-        titleLeft.setBackground(BG);
-
-        JLabel brand = new JLabel("T I T I   P E T  •  WORKSPACE");
-        brand.setFont(new Font("Segoe UI", Font.BOLD, 10));
-        brand.setForeground(BLUE);
-
-        JLabel title = new JLabel("Điều phối & thực hiện Spa");
-        title.setFont(new Font("Segoe UI", Font.BOLD, 25));
-        title.setForeground(DARK_BLUE);
-
-        JLabel subtitle = new JLabel(
-            "Theo dõi ca dịch vụ theo trạng thái công việc"
-        );
-        subtitle.setFont(new Font("Segoe UI", Font.PLAIN, 13));
-        subtitle.setForeground(TEXT);
-
-        titleLeft.add(brand);
-        titleLeft.add(Box.createVerticalStrut(5));
-        titleLeft.add(title);
-        titleLeft.add(Box.createVerticalStrut(4));
-        titleLeft.add(subtitle);
-
-        JLabel date = new JLabel(
-            new SimpleDateFormat("dd/MM/yyyy").format(new Date())
-        );
-        date.setFont(new Font("Segoe UI", Font.PLAIN, 12));
-        date.setForeground(TEXT);
-
-        titlePanel.add(titleLeft, BorderLayout.WEST);
-        titlePanel.add(date, BorderLayout.EAST);
-
-//        p.add(breadcrumb);
-        p.add(titlePanel);
-
+        private JPanel taoHeader() {
+        TieuDeManHinhPanel p = new TieuDeManHinhPanel("Theo dõi ca dịch vụ theo trạng thái công việc");
+        p.setBorder(new EmptyBorder(3, 0, 5, 0));
         return p;
     }
 
