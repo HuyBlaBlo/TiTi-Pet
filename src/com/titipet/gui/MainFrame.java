@@ -12,6 +12,7 @@ import com.titipet.entity.NhanVien;
 import com.titipet.entity.LichHen;
 import com.titipet.entity.enums.VaiTro;
 import com.titipet.gui.component.SidebarPanel;
+import com.titipet.gui.component.TieuDeManHinhPanel;
 import com.titipet.gui.component.TopBarPanel;
 import com.titipet.gui.panel.BanHangPanel;
 import com.titipet.gui.panel.ChotCaPanel;
@@ -31,6 +32,7 @@ import com.titipet.gui.panel.TrangChuPanel;
 import javax.swing.*;
 import java.awt.*;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.sql.SQLException;
@@ -65,6 +67,14 @@ public class MainFrame extends JFrame {
     private String manHinhHienTai = TRANG_CHU;
     private final TrangThaiCaService trangThaiCaService = new TrangThaiCaService();
     private boolean dangTaiCa = false;
+    /**
+     * Danh sách header đã đăng ký theo mã màn hình. Panel được tạo muộn (lần đầu mở menu)
+     * nên MainFrame lập danh sách này lúc đăng ký để cập nhật ca và tên màn hình tập trung,
+     * không phải quét cây component hay so khớp chuỗi trên giao diện.
+     */
+    private final Map<String, List<TieuDeManHinhPanel>> tieuDeTheoManHinh = new HashMap<>();
+    /** Trạng thái ca lần đọc gần nhất; áp cho header mới đăng ký trước khi lần đọc kế tiếp xong. */
+    private boolean caDangMo = false;
 
     public MainFrame(AuthService authService) {
         super("TiTiPet - Quản lý cửa hàng");
@@ -240,6 +250,7 @@ public class MainFrame extends JFrame {
             contentPanel.remove(oldPanel);
         }
         panels.put(maManHinh, panel);
+        dangKyTieuDe(maManHinh, panel);
         contentPanel.add(panel, maManHinh);
         if (maManHinh.equals(manHinhHienTai)) {
             cardLayout.show(contentPanel, maManHinh);
@@ -296,8 +307,8 @@ public class MainFrame extends JFrame {
             @Override protected void done() {
                 dangTaiCa = false;
                 try {
-                    boolean opened = get();
-                    for (JPanel panel : panels.values()) capNhatNhayCa(panel, opened);
+                    caDangMo = get();
+                    capNhatTatCaTieuDe();
                 } catch (Exception ignored) {
                     // UI giu trang thai cu; Trang chu/Chot ca se hien loi truy van rieng.
                 }
@@ -305,20 +316,26 @@ public class MainFrame extends JFrame {
         }.execute();
     }
 
-    private static void capNhatNhayCa(Component component, boolean opened) {
-        if (component instanceof JLabel label) {
-            String txt = label.getText();
-            if (txt != null && (txt.equals("● Chưa mở ca") || txt.equals("● Đang trong ca")
-                    || txt.equals("● Mở ca"))) {
-                label.setText(opened ? "● Mở ca" : "● Chưa mở ca");
-                label.setForeground(opened ? new Color(22, 163, 74) : new Color(190, 119, 20));
-            }
-        } else if (component instanceof JButton button &&
-                ("● Chưa mở ca".equals(button.getText()) || "● Mở ca".equals(button.getText()))) {
-            button.setText(opened ? "● Mở ca" : "● Chưa mở ca");
+    /**
+     * Lập danh sách header của panel vừa đăng ký, gắn tên màn hình lấy từ menu
+     * (nguồn duy nhất là SidebarPanel) và áp trạng thái ca đã biết.
+     */
+    private void dangKyTieuDe(String maManHinh, JPanel panel) {
+        List<TieuDeManHinhPanel> cacTieuDe = TieuDeManHinhPanel.timTrong(panel);
+        for (TieuDeManHinhPanel tieuDe : cacTieuDe) {
+            tieuDe.setTieuDeTheoMenu(sidebar.layTieuDe(maManHinh));
+            tieuDe.setCaDangMo(caDangMo);
         }
-        if (component instanceof Container parent) {
-            for (Component child : parent.getComponents()) capNhatNhayCa(child, opened);
+        tieuDeTheoManHinh.put(maManHinh, cacTieuDe);
+    }
+
+    /** Đẩy trạng thái ca (và ngày hiện tại) xuống mọi header đã đăng ký. */
+    private void capNhatTatCaTieuDe() {
+        for (List<TieuDeManHinhPanel> cacTieuDe : tieuDeTheoManHinh.values()) {
+            for (TieuDeManHinhPanel tieuDe : cacTieuDe) {
+                tieuDe.setCaDangMo(caDangMo);
+                tieuDe.capNhatNgay();
+            }
         }
     }
 
