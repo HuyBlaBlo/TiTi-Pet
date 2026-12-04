@@ -100,15 +100,9 @@ public class LichHenPanel extends JPanel {
         add(scroll, BorderLayout.CENTER);
     }
 
-        private JPanel createHeader() {
+    private JPanel createHeader() {
         TieuDeManHinhPanel header = new TieuDeManHinhPanel(
                 "Kiểm tra khung giờ, phân công thợ và tiếp nhận đặt lịch đa kênh");
-        JButton btnRefresh = createButton("Làm mới", Color.WHITE, COLOR_TEXT, false);
-        btnRefresh.addActionListener(e -> {
-            loadComboboxData();
-            loadLichHenTheoNgay(parseNgay(txtNgayLich.getText()));
-        });
-        header.themBenPhai(btnRefresh);
         return header;
     }
 

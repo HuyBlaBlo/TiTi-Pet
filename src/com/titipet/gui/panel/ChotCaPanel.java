@@ -3,7 +3,6 @@ package com.titipet.gui.panel;
 
 import com.titipet.gui.component.TieuDeManHinhPanel;
 import com.titipet.bus.ChotCaService;
-import com.titipet.gui.HuongDanSuDung;
 import com.titipet.dao.CaLamViecDAO.TongHopCa;
 import com.titipet.dao.PhieuKetCaDAO.PhieuChoDuyet;
 import com.titipet.entity.enums.VaiTro;
@@ -31,7 +30,6 @@ public class ChotCaPanel extends JPanel {
     private static final Color MUTED = new Color(139, 158, 187);
     private static final Color LINE = new Color(228, 236, 247);
     private static final Color PALE_BLUE = new Color(231, 239, 255);
-    private static final Color WARNING_BG = new Color(255, 242, 221);
     private static final Color WARNING_TEXT = new Color(164, 106, 33);
 
     private static final Font BODY =
@@ -233,22 +231,9 @@ public class ChotCaPanel extends JPanel {
     // HEADER
     // =====================================================
 
-        private JPanel header() {
+    private JPanel header() {
         TieuDeManHinhPanel root = new TieuDeManHinhPanel(
                 "Kiểm tra số liệu, quỹ đầu ca và đối soát cuối ca");
-
-        JButton help = new JButton("Hướng dẫn sử dụng");
-        help.setFont(new Font("Segoe UI", Font.BOLD, 11));
-        help.setForeground(NAVY);
-        help.setBackground(WHITE);
-        help.setFocusPainted(false);
-        help.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-        help.putClientProperty("FlatLaf.style", "arc: 10; focusWidth: 0; borderWidth: 0; margin: 8,12,8,12");
-        help.addActionListener(e -> HuongDanSuDung.moTrang(this, "chot-ca"));
-
-        root.themBenPhai(
-                pill(vaiTro == VaiTro.QUAN_LY ? "Quản lý" : "Thu ngân", WARNING_BG, WARNING_TEXT),
-                help);
         root.setBorder(new EmptyBorder(0, 0, 4, 0));
         return root;
     }
@@ -1262,20 +1247,6 @@ private void moCa() {
         b.setAlignmentX(Component.LEFT_ALIGNMENT);
 
         return b;
-    }
-
-    private static JLabel pill(
-            String label,
-            Color bg,
-            Color fg
-    ) {
-        JLabel p = text(label, 11, fg, Font.BOLD);
-
-        p.setOpaque(true);
-        p.setBackground(bg);
-        p.setBorder(new EmptyBorder(8, 12, 8, 12));
-
-        return p;
     }
 
     private static String tien(BigDecimal amount) {

@@ -132,11 +132,9 @@ public final class ThongKePanel extends JPanel {
         @Override public boolean getScrollableTracksViewportHeight() { return false; }
     }
 
-        private JPanel tieuDe() {
-        TieuDeManHinhPanel p = new TieuDeManHinhPanel(
+    private JPanel tieuDe() {
+        return new TieuDeManHinhPanel(
                 "Theo dõi doanh thu, hóa đơn, ca làm việc và khuyến nghị cho cửa hàng");
-        p.themBenPhai(chu("QUẢN LÝ  •  Dữ liệu SQL Server", 11, BLUE, true));
-        return p;
     }
 
     private JPanel thanhLoc() {

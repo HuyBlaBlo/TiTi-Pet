@@ -1,7 +1,6 @@
 package com.titipet.gui.panel;
 
 import com.titipet.gui.component.TieuDeManHinhPanel;
-import com.titipet.gui.HuongDanSuDung;
 import com.titipet.bus.BanHangKhachHangService;
 import com.titipet.bus.BanHangKhuyenMaiService;
 import com.titipet.dao.BanHangKhuyenMaiDAO.KhuyenMaiPOS;
@@ -185,13 +184,9 @@ public class BanHangPanel extends JPanel {
         main.add(columns, BorderLayout.CENTER);
     }
 
-        private JComponent createPageHeading() {
+    private JComponent createPageHeading() {
         TieuDeManHinhPanel heading = new TieuDeManHinhPanel(
                 "Thanh toán dịch vụ và sản phẩm, áp dụng chính sách thành viên");
-        PosUI.StyledButton flow = PosUI.button("Hướng dẫn sử dụng", NAVY, WHITE, BORDER);
-        flow.setIcon(PosIcons.of("help", 15, NAVY));
-        flow.addActionListener(e -> HuongDanSuDung.moTrang(this, "ban-hang"));
-        heading.themBenPhai(flow);
         heading.setBorder(BorderFactory.createEmptyBorder(0, 0, 12, 0));
         return heading;
     }

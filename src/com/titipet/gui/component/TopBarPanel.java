@@ -13,6 +13,7 @@ public class TopBarPanel extends JPanel {
     private static final Color BLUE = new Color(37, 74, 124);
     private final JLabel currentPage = new JLabel();
     private final JTextField searchField = new JTextField();
+    private final JButton nutHuongDan = new JButton("ⓘ  Hướng dẫn sử dụng");
 
     public TopBarPanel(String tenNhanVien, String vaiTro, Runnable onLogout) {
         this(tenNhanVien, vaiTro, onLogout, null);
@@ -36,6 +37,16 @@ public class TopBarPanel extends JPanel {
                 searchField.setVisible(getWidth() >= 1050);
             }
         });
+    }
+
+    /**
+     * Ẩn/hiện nút "Hướng dẫn sử dụng" theo màn hình đang mở.
+     * Nút vẫn nằm trong thanh trên cùng (dùng chung); MainFrame gọi hàm này mỗi lần chuyển màn hình.
+     *
+     * @param hien true để hiện nút, false để ẩn
+     */
+    public void setHienHuongDan(boolean hien) {
+        nutHuongDan.setVisible(hien);
     }
 
     private JPanel taoDuongDan() {
@@ -70,7 +81,7 @@ public class TopBarPanel extends JPanel {
     private JPanel taoTaiKhoan(String name, String role, Runnable onLogout, Runnable onDoiMatKhau) {
         JPanel right = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 2));
         right.setOpaque(false);
-        JButton help = new JButton("ⓘ  Hướng dẫn sử dụng");
+        JButton help = nutHuongDan;
         help.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 12));
         help.setForeground(BLUE);
         help.setBackground(new Color(245, 248, 254));

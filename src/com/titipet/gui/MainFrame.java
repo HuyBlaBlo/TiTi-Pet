@@ -54,6 +54,10 @@ public class MainFrame extends JFrame {
     public static final String KHUYEN_MAI = "khuyen-mai";
     public static final String THONG_KE = "thong-ke";
 
+    /** Các màn hình không hiện nút "Hướng dẫn sử dụng" ở thanh trên cùng. */
+    private static final java.util.Set<String> MAN_HINH_AN_HUONG_DAN =
+            java.util.Set.of(CHOT_CA, LICH_HEN, BAN_HANG, KHO);
+
     private static final String PANEL_TRONG = "panel-trong";
     private static final Color CONTENT_BACKGROUND = new Color(245, 248, 254);
 
@@ -272,6 +276,8 @@ public class MainFrame extends JFrame {
         manHinhHienTai = maManHinh;
         sidebar.chonManHinh(maManHinh);
         topBar.setTieuDe(sidebar.layTieuDe(maManHinh));
+        // Một số màn hình không cần nút hướng dẫn; các màn khác giữ nguyên.
+        topBar.setHienHuongDan(!MAN_HINH_AN_HUONG_DAN.contains(maManHinh));
         cardLayout.show(contentPanel, panels.containsKey(maManHinh) ? maManHinh : PANEL_TRONG);
         if (HOA_DON.equals(maManHinh)) {
             ((HoaDonPanel) panels.get(HOA_DON)).taiDuLieu();

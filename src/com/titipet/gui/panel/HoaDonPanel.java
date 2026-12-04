@@ -67,7 +67,6 @@ public final class HoaDonPanel extends JPanel {
 
         TieuDeManHinhPanel heading = new TieuDeManHinhPanel(
                 "Tra cứu, xem chi tiết và in hóa đơn; theo dõi kênh bán hàng");
-        heading.themBenPhai(chu("●  Dữ liệu từ SQL Server", 11, BLUE, true));
         content.add(heading, BorderLayout.NORTH);
 
         JPanel card = trong(new BorderLayout(0, 20));

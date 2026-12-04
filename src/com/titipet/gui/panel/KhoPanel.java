@@ -9,7 +9,6 @@ import com.titipet.entity.ThucAn;
 import com.titipet.entity.enums.VaiTro;
 import com.titipet.gui.dialog.NhapKhoDialog;
 import com.titipet.gui.dialog.ThemSanPhamDialog;
-import com.titipet.gui.HuongDanSuDung;
 import com.titipet.gui.dialog.CapNhatSanPhamDialog;
 import com.titipet.gui.dialog.LichSuNhapKhoDialog;
 import com.titipet.util.RoundedPannel;
@@ -141,18 +140,8 @@ public class KhoPanel extends JPanel {
     }
 
     // 1. HEADER SECTION
-        private JPanel createHeaderSection() {
+    private JPanel createHeaderSection() {
         TieuDeManHinhPanel panel = new TieuDeManHinhPanel("Nhập hàng, số lượng tồn và cảnh báo cận hạn");
-        JButton help = new JButton("Hướng dẫn sử dụng");
-        help.setFont(new Font("Segoe UI", Font.BOLD, 12));
-        help.setForeground(COLOR_TEXT_DARK);
-        help.setBackground(Color.WHITE);
-        help.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-        help.setFocusPainted(false);
-        help.putClientProperty("FlatLaf.style",
-                "arc: 12; focusWidth: 0; borderWidth: 1; borderColor: #DEE8F7; margin: 7,12,7,12");
-        help.addActionListener(event -> HuongDanSuDung.moTrang(this, "kho"));
-        panel.themBenPhai(help);
         return panel;
     }
 
