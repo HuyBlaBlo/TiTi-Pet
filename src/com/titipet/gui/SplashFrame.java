@@ -93,7 +93,7 @@ public class SplashFrame extends JFrame {
 
         centerPanel.add(Box.createVerticalStrut(4));
 
-        JLabel lblDesc = new JLabel("Hệ thống quản lý dịch vụ & chăm sóc thú cưng chuyên nghiệp");
+        JLabel lblDesc = new JLabel("Hệ thống quản lý dịch vụ & chăm sóc thú cưng");
         lblDesc.setFont(font(Font.PLAIN, 13));
         lblDesc.setForeground(MUTED);
         lblDesc.setAlignmentX(Component.CENTER_ALIGNMENT);
@@ -101,7 +101,7 @@ public class SplashFrame extends JFrame {
 
         centerPanel.add(Box.createVerticalStrut(6));
 
-        JLabel lblDev = new JLabel("Phát triển bởi Nhóm 04 - DHKTPM19A");
+        JLabel lblDev = new JLabel("Phát triển bởi Nhóm 06 - DHKTPM20A");
         lblDev.setFont(font(Font.ITALIC, 11));
         lblDev.setForeground(new Color(130, 140, 155));
         lblDev.setAlignmentX(Component.CENTER_ALIGNMENT);
