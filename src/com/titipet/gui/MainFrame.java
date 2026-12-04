@@ -7,6 +7,7 @@ import com.titipet.gui.dialog.ChangePasswordDialog;
 import com.titipet.bus.PhanQuyenManHinh;
 import com.titipet.bus.TiepNhanSpaContext;
 import com.titipet.bus.ChuyenLichHenTiepNhanService;
+import com.titipet.bus.ThongBaoService;
 import com.titipet.bus.TrangThaiCaService;
 import com.titipet.entity.NhanVien;
 import com.titipet.entity.LichHen;
@@ -71,6 +72,9 @@ public class MainFrame extends JFrame {
     private String manHinhHienTai = TRANG_CHU;
     private final TrangThaiCaService trangThaiCaService = new TrangThaiCaService();
     private boolean dangTaiCa = false;
+    private final ThongBaoService thongBaoService = new ThongBaoService();
+    private boolean dangTaiThongBao = false;
+    private int nhipThongBao = 0;
     /**
      * Danh sách header đã đăng ký theo mã màn hình. Panel được tạo muộn (lần đầu mở menu)
      * nên MainFrame lập danh sách này lúc đăng ký để cập nhật ca và tên màn hình tập trung,
@@ -100,9 +104,15 @@ public class MainFrame extends JFrame {
         hienThiManHinh(TRANG_CHU);
         cauHinhCuaSo();
         // Dong bo badge ca tren tat ca man hinh khi thu ngan mo/chot ca.
-        javax.swing.Timer capNhatCa = new javax.swing.Timer(5000, e -> taiTrangThaiCa());
+        javax.swing.Timer capNhatCa = new javax.swing.Timer(5000, e -> {
+            taiTrangThaiCa();
+            // Dùng chung timer này, đếm thông báo thưa hơn (mỗi 30 giây) cho nhẹ DB.
+            if (++nhipThongBao % 6 == 0) taiThongBao();
+        });
         capNhatCa.start();
+        topBar.setKhiChonThongBao(this::hienThiManHinh);
         SwingUtilities.invokeLater(this::taiTrangThaiCa);
+        SwingUtilities.invokeLater(this::taiThongBao);
         // Đăng nhập bằng mật khẩu tạm: bắt buộc đổi ngay (dialog modal khóa mọi chức năng khác).
         boolean canDoiMatKhau = authService.getNhanVienDangNhap()
                 .map(NhanVien::isDoiMatKhauLanDau).orElse(false);
@@ -298,6 +308,31 @@ public class MainFrame extends JFrame {
             ((LichHenPanel) panels.get(LICH_HEN)).taiDuLieu();
         }
         taiTrangThaiCa();
+        taiThongBao();
+    }
+
+    /**
+     * Đếm thông báo ở luồng nền (SQL không được chạy trên EDT, sẽ làm đơ giao diện).
+     * Lỗi truy vấn thì giữ số cũ trên chuông; cờ dangTaiThongBao chặn các lần đếm chồng nhau.
+     */
+    private void taiThongBao() {
+        if (dangTaiThongBao || !isDisplayable()) return;
+        NhanVien nv = authService.getNhanVienDangNhap().orElse(null);
+        if (nv == null) return;
+        dangTaiThongBao = true;
+        new SwingWorker<List<ThongBaoService.MucThongBao>, Void>() {
+            @Override protected List<ThongBaoService.MucThongBao> doInBackground() throws Exception {
+                return thongBaoService.layThongBao(nv);
+            }
+            @Override protected void done() {
+                dangTaiThongBao = false;
+                try {
+                    topBar.capNhatThongBao(get());
+                } catch (Exception ignored) {
+                    // giữ số cũ, không làm hỏng giao diện
+                }
+            }
+        }.execute();
     }
 
     /** Khong truy van SQL tren EDT, chi cap nhat mau/nhan tren giao dien. */
@@ -389,16 +424,8 @@ public class MainFrame extends JFrame {
     }
 
     private String layTenVaiTro() {
-        VaiTro vaiTro = authService.getNhanVienDangNhap()
-                .map(nhanVien -> nhanVien.getVaiTro()).orElse(null);
-        if (vaiTro == null) {
-            return "Chưa đăng nhập";
-        }
-        return switch (vaiTro) {
-            case QUAN_LY -> "Quản lý";
-            case THU_NGAN -> "Thu ngân";
-            case THO_SPA -> "Thợ Spa";
-        };
+        return TopBarPanel.tenVaiTro(authService.getNhanVienDangNhap()
+                .map(nhanVien -> nhanVien.getVaiTro()).orElse(null));
     }
 
     private void dangXuat() {
