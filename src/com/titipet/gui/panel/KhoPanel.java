@@ -366,6 +366,13 @@ public class KhoPanel extends JPanel {
         tblKhoHang.getColumnModel().getColumn(7).setCellRenderer(new ActionButtonRenderer());
         tblKhoHang.getColumnModel().getColumn(7).setCellEditor(new ActionButtonEditor(new JCheckBox()));
 
+        // Độ rộng cột (đặt trước khi có thể gỡ cột THAO TÁC theo quyền)
+        int[] doRong = {90, 340, 120, 130, 90, 120, 150, 100};
+        for (int i = 0; i < doRong.length; i++) {
+            tblKhoHang.getColumnModel().getColumn(i).setPreferredWidth(doRong[i]);
+        }
+        tblKhoHang.getColumnModel().getColumn(1).setMinWidth(300);
+
         JScrollPane tableScroll = new JScrollPane(tblKhoHang);
         tableScroll.setBorder(BorderFactory.createMatteBorder(1, 0, 1, 0, COLOR_BORDER));
         tableScroll.getViewport().setBackground(COLOR_CARD_BG);
@@ -590,7 +597,8 @@ public class KhoPanel extends JPanel {
         private final JLabel lblName = new JLabel();
 
         public ProductCellRenderer() {
-            setLayout(new FlowLayout(FlowLayout.LEFT, 10, 8));
+            setLayout(new BorderLayout(10, 0));
+            setBorder(new EmptyBorder(0, 10, 0, 10));
             setOpaque(true);
 
             lblIcon.setPreferredSize(new Dimension(34, 34));
@@ -600,14 +608,16 @@ public class KhoPanel extends JPanel {
             lblName.setFont(new Font("Segoe UI", Font.BOLD, 13));
             lblName.setForeground(COLOR_TEXT_DARK);
 
-            add(lblIcon);
-            add(lblName);
+            lblName.setVerticalAlignment(SwingConstants.CENTER);
+            add(lblIcon, BorderLayout.WEST);
+            add(lblName, BorderLayout.CENTER);
         }
 
         @Override
         public Component getTableCellRendererComponent(JTable table, Object value, boolean isSelected, boolean hasFocus, int row, int column) {
             String name = (value != null) ? value.toString() : "";
             lblName.setText(name);
+            lblName.setToolTipText(name.isEmpty() ? null : name);
 
             lblIcon.setIcon(ProductIcons.icon("kho", name, "product.png", 24));
 
