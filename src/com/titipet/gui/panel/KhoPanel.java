@@ -1,5 +1,6 @@
 package com.titipet.gui.panel;
 
+import com.titipet.gui.ProductIcons;
 import com.titipet.gui.component.TieuDeManHinhPanel;
 import com.titipet.bus.AuthService;
 import com.titipet.bus.KhoService;
@@ -156,10 +157,10 @@ public class KhoPanel extends JPanel {
         lblKpiCanHan = new JLabel("0");
         lblKpiHetHan = new JLabel("0");
 
-        grid.add(createMetricCard("📦", lblKpiTongMatHang, "Mặt hàng", new Color(239, 246, 255)));
-        grid.add(createMetricCard("⚠️", lblKpiSapHet, "Sắp hết", new Color(254, 243, 199)));
-        grid.add(createMetricCard("⏳", lblKpiCanHan, "Cận hạn ≤30 ngày", new Color(243, 232, 255)));
-        grid.add(createMetricCard("❌", lblKpiHetHan, "Hết hạn", new Color(254, 242, 242)));
+        grid.add(createMetricCard("product.png", lblKpiTongMatHang, "Mặt hàng", new Color(239, 246, 255)));
+        grid.add(createMetricCard("danger.png", lblKpiSapHet, "Sắp hết", new Color(254, 243, 199)));
+        grid.add(createMetricCard("time.png", lblKpiCanHan, "Cận hạn ≤30 ngày", new Color(243, 232, 255)));
+        grid.add(createMetricCard("sold-out.png", lblKpiHetHan, "Hết hạn", new Color(254, 242, 242)));
 
         return grid;
     }
@@ -171,8 +172,7 @@ public class KhoPanel extends JPanel {
         RoundedPannel iconBox = new RoundedPannel(iconBg, 12);
         iconBox.setPreferredSize(new Dimension(48, 48));
         iconBox.setLayout(new GridBagLayout());
-        JLabel lblIco = new JLabel(icon);
-        lblIco.setFont(new Font("Segoe UI Emoji", Font.PLAIN, 20));
+        JLabel lblIco = new JLabel(ProductIcons.load("kho", icon, 26));
         iconBox.add(lblIco);
 
         JPanel textGroup = new JPanel();
@@ -263,8 +263,7 @@ public class KhoPanel extends JPanel {
         searchBox.setLayout(new BorderLayout(8, 0));
         searchBox.setBorder(new EmptyBorder(0, 14, 0, 14));
 
-        JLabel lblSearchIcon = new JLabel("🔍");
-        lblSearchIcon.setFont(new Font("Segoe UI Emoji", Font.PLAIN, 14));
+        JLabel lblSearchIcon = new JLabel(ProductIcons.load("kho", "search.png", 16));
         lblSearchIcon.setForeground(COLOR_TEXT_MUTED);
 
         txtTimKiem = new JTextField() {
@@ -366,6 +365,13 @@ public class KhoPanel extends JPanel {
         tblKhoHang.getColumnModel().getColumn(6).setCellRenderer(new StatusBadgeRenderer());
         tblKhoHang.getColumnModel().getColumn(7).setCellRenderer(new ActionButtonRenderer());
         tblKhoHang.getColumnModel().getColumn(7).setCellEditor(new ActionButtonEditor(new JCheckBox()));
+
+        // Độ rộng cột (đặt trước khi có thể gỡ cột THAO TÁC theo quyền)
+        int[] doRong = {90, 340, 120, 130, 90, 120, 150, 100};
+        for (int i = 0; i < doRong.length; i++) {
+            tblKhoHang.getColumnModel().getColumn(i).setPreferredWidth(doRong[i]);
+        }
+        tblKhoHang.getColumnModel().getColumn(1).setMinWidth(300);
 
         JScrollPane tableScroll = new JScrollPane(tblKhoHang);
         tableScroll.setBorder(BorderFactory.createMatteBorder(1, 0, 1, 0, COLOR_BORDER));
@@ -591,33 +597,29 @@ public class KhoPanel extends JPanel {
         private final JLabel lblName = new JLabel();
 
         public ProductCellRenderer() {
-            setLayout(new FlowLayout(FlowLayout.LEFT, 10, 8));
+            setLayout(new BorderLayout(10, 0));
+            setBorder(new EmptyBorder(0, 10, 0, 10));
             setOpaque(true);
 
             lblIcon.setPreferredSize(new Dimension(34, 34));
             lblIcon.setOpaque(true);
             lblIcon.setBackground(new Color(241, 245, 249));
-            lblIcon.setFont(new Font("Segoe UI Emoji", Font.PLAIN, 16));
 
             lblName.setFont(new Font("Segoe UI", Font.BOLD, 13));
             lblName.setForeground(COLOR_TEXT_DARK);
 
-            add(lblIcon);
-            add(lblName);
+            lblName.setVerticalAlignment(SwingConstants.CENTER);
+            add(lblIcon, BorderLayout.WEST);
+            add(lblName, BorderLayout.CENTER);
         }
 
         @Override
         public Component getTableCellRendererComponent(JTable table, Object value, boolean isSelected, boolean hasFocus, int row, int column) {
             String name = (value != null) ? value.toString() : "";
             lblName.setText(name);
+            lblName.setToolTipText(name.isEmpty() ? null : name);
 
-            if (name.toLowerCase().contains("pate") || name.toLowerCase().contains("thức ăn") || name.toLowerCase().contains("hạt")) {
-                lblIcon.setText("🥫");
-            } else if (name.toLowerCase().contains("đồ chơi") || name.toLowerCase().contains("cây cào")) {
-                lblIcon.setText("🎾");
-            } else {
-                lblIcon.setText("📦");
-            }
+            lblIcon.setIcon(ProductIcons.icon("kho", name, "product.png", 24));
 
             setBackground(isSelected ? table.getSelectionBackground() : Color.WHITE);
             return this;

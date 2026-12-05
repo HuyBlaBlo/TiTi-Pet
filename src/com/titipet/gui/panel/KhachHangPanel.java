@@ -1,5 +1,6 @@
 package com.titipet.gui.panel;
 
+import com.titipet.gui.ProductIcons;
 import com.titipet.gui.component.TieuDeManHinhPanel;
 import com.titipet.bus.AuthService;
 import com.titipet.bus.KhachHangService;
@@ -162,10 +163,10 @@ public class KhachHangPanel extends JPanel{
         lblHangKimCuong = new JLabel("0");
 
         // Thêm 4 thẻ KPI với màu nền icon riêng biệt
-        grid.add(createMetricCard("👥", lblTongThanhVien, "Thành viên", new Color(239, 246, 255)));
-        grid.add(createMetricCard("🥈", lblHangBac, "Hạng Bạc", new Color(241, 245, 249)));
-        grid.add(createMetricCard("🥇", lblHangVang, "Hạng Vàng", new Color(254, 243, 199)));
-        grid.add(createMetricCard("💎", lblHangKimCuong, "Kim cương", new Color(243, 232, 255)));
+        grid.add(createMetricCard("customers.png", lblTongThanhVien, "Thành viên", new Color(239, 246, 255)));
+        grid.add(createMetricCard("silver.png", lblHangBac, "Hạng Bạc", new Color(241, 245, 249)));
+        grid.add(createMetricCard("gold.png", lblHangVang, "Hạng Vàng", new Color(254, 243, 199)));
+        grid.add(createMetricCard("diamon.png", lblHangKimCuong, "Kim cương", new Color(243, 232, 255)));
 
         return grid;
     }
@@ -186,8 +187,7 @@ public class KhachHangPanel extends JPanel{
         RoundedPannel iconBox = new RoundedPannel(iconBg, 12);
         iconBox.setPreferredSize(new Dimension(48, 48));
         iconBox.setLayout(new GridBagLayout()); // Căn icon chính giữa ô
-        JLabel lblIco = new JLabel(icon);
-        lblIco.setFont(new Font("Segoe UI Emoji", Font.PLAIN, 20));
+        JLabel lblIco = new JLabel(ProductIcons.load("khach-hang", icon, 26));
         iconBox.add(lblIco);
 
         // Khối văn bản hiển thị số lượng và tên chỉ số bên phải
@@ -263,8 +263,7 @@ public class KhachHangPanel extends JPanel{
         searchBox.setLayout(new BorderLayout(8, 0));
         searchBox.setBorder(new EmptyBorder(0, 14, 0, 14));
 
-        JLabel lblSearchIcon = new JLabel("🔍");
-        lblSearchIcon.setFont(new Font("Segoe UI Emoji", Font.PLAIN, 14));
+        JLabel lblSearchIcon = new JLabel(ProductIcons.load("khach-hang", "search.png", 16));
         lblSearchIcon.setForeground(COLOR_TEXT_MUTED);
 
         txtTimKiem = new JTextField() {

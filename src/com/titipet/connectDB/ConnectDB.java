@@ -49,9 +49,9 @@ public final class ConnectDB {
         }
 
         String host = layCauHinh("TITIPET_DB_HOST", file, "host", "localhost");
-        String port = layCauHinh("TITIPET_DB_PORT", file, "port", "14333");
-        String user = layCauHinh("TITIPET_DB_USERNAME", file, "username", "Titi_pet");
-        String password = layCauHinh("TITIPET_DB_PASSWORD", file, "password", "Khang1111.");
+        String port = layCauHinh("TITIPET_DB_PORT", file, "port", "1433");
+        String user = layCauHinh("TITIPET_DB_USERNAME", file, "username", "sa");
+        String password = layCauHinh("TITIPET_DB_PASSWORD", file, "password", "Huy16052006@");
 
         if (user.isBlank() || password.isBlank()) {
             throw new SQLException("Thiếu thông tin SQL Server. Cấu hình TITIPET_DB_USERNAME và "

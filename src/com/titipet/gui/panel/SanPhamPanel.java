@@ -1,5 +1,6 @@
 package com.titipet.gui.panel;
 
+import com.titipet.gui.ProductIcons;
 import com.titipet.gui.component.TieuDeManHinhPanel;
 import com.titipet.bus.AuthService;
 import com.titipet.bus.SanPhamService;
@@ -140,9 +141,7 @@ public class SanPhamPanel extends JPanel {
 
         JPanel leftTitle = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
         leftTitle.setOpaque(false);
-        JLabel lblIcon = new JLabel("✂");
-        lblIcon.setFont(new Font("Segoe UI Emoji", Font.PLAIN, 18));
-        lblIcon.setForeground(new Color(239, 68, 68));
+        JLabel lblIcon = new JLabel(ProductIcons.load("san-pham", "scissors.png", 22));
         JLabel lblTitle = new JLabel("Bảng giá dịch vụ Spa");
         lblTitle.setFont(new Font("Segoe UI", Font.BOLD, 16));
         lblTitle.setForeground(COLOR_TEXT_DARK);
@@ -227,8 +226,7 @@ public class SanPhamPanel extends JPanel {
 
         JPanel leftTitle = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
         leftTitle.setOpaque(false);
-        JLabel lblIcon = new JLabel("🥫");
-        lblIcon.setFont(new Font("Segoe UI Emoji", Font.PLAIN, 18));
+        JLabel lblIcon = new JLabel(ProductIcons.load("san-pham", "pate.png", 22));
         JLabel lblTitle = new JLabel("Danh mục sản phẩm");
         lblTitle.setFont(new Font("Segoe UI", Font.BOLD, 16));
         lblTitle.setForeground(COLOR_TEXT_DARK);
@@ -378,20 +376,8 @@ public class SanPhamPanel extends JPanel {
         iconBox.setPreferredSize(new Dimension(56, 56));
         iconBox.setLayout(new GridBagLayout());
 
-        String iconStr = "🥫";
-        String ten = sp.getTenSanPham().toLowerCase();
-        if (ten.contains("pate") || ten.contains("thức ăn") || ten.contains("cá hồi") || (sp instanceof ThucAn)) {
-            iconStr = "🥫";
-        } else if (ten.contains("dây dắt") || ten.contains("vòng cổ") || ten.contains("đồ chơi")) {
-            iconStr = "🦮";
-        } else if (ten.contains("topping") || ten.contains("bánh")) {
-            iconStr = "🍘";
-        } else {
-            iconStr = "🎀";
-        }
-
-        JLabel lblIco = new JLabel(iconStr);
-        lblIco.setFont(new Font("Segoe UI Emoji", Font.PLAIN, 24));
+        String macDinh = (sp instanceof ThucAn) ? "pate.png" : "product.png";
+        JLabel lblIco = new JLabel(ProductIcons.icon("san-pham", sp.getTenSanPham(), macDinh, 32));
         iconBox.add(lblIco);
         iconWrap.add(iconBox);
 

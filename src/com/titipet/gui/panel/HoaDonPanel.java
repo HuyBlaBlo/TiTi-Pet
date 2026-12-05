@@ -1,5 +1,6 @@
 package com.titipet.gui.panel;
 
+import com.titipet.gui.ProductIcons;
 import com.titipet.gui.component.TieuDeManHinhPanel;
 import com.titipet.bus.HoaDonService;
 import com.titipet.gui.dialog.HoaDonChiTietDialog;
@@ -236,7 +237,7 @@ public final class HoaDonPanel extends JPanel {
             empty.setBackground(new Color(248, 250, 255));
             empty.setBorder(BorderFactory.createLineBorder(BORDER, 1, true));
             JPanel body = trong(new GridLayout(3, 1, 0, 4));
-            JLabel paw = chu("🐾", 28, NAVY, true);
+            JLabel paw = new JLabel(ProductIcons.load("hoa-don", "paw.png", 36));
             paw.setHorizontalAlignment(SwingConstants.CENTER);
             body.add(paw);
             JLabel t = chu("Chưa có hóa đơn", 14, NAVY, true);

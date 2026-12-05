@@ -1,5 +1,6 @@
 package com.titipet.gui.panel;
 
+import com.titipet.gui.ProductIcons;
 import com.titipet.gui.component.TieuDeManHinhPanel;
 import com.titipet.dao.DichVuSpaDAO;
 import com.titipet.dao.LichHenDAO;
@@ -112,13 +113,13 @@ public class TiepNhanSpaPanel extends JPanel {
         lblDangPhucVu = new JLabel("0");
         lblDaHoanThanh = new JLabel("0");
 
-        p.add(createStat(new JLabel("🐾"), lblChoTiepNhan,
+        p.add(createStat(new JLabel(ProductIcons.load("tiep-nhan", "paw.png", 26)), lblChoTiepNhan,
                 "Chờ tiếp nhận", new Color(255, 244, 229)));
 
-        p.add(createStat(new JLabel("✂"), lblDangPhucVu,
+        p.add(createStat(new JLabel(ProductIcons.load("tiep-nhan", "scissors.png", 26)), lblDangPhucVu,
                 "Đang phục vụ", LIGHT_BLUE));
 
-        p.add(createStat(new JLabel("✓"), lblDaHoanThanh,
+        p.add(createStat(new JLabel(ProductIcons.load("tiep-nhan", "check.png", 26)), lblDaHoanThanh,
                 "Đã hoàn thành", new Color(229, 248, 241)));
 
         return p;
@@ -435,7 +436,7 @@ public class TiepNhanSpaPanel extends JPanel {
         item.setBackground(new Color(249,251,255));
         item.setBorder(BorderFactory.createCompoundBorder(
                 BorderFactory.createLineBorder(BORDER),new EmptyBorder(5,6,5,6)));
-//        JLabel icon=new JLabel("🐾"); icon.setFont(new Font("Segoe UI",Font.PLAIN,15));
+//        JLabel icon=new JLabel(ProductIcons.load("tiep-nhan", "paw.png", 26)); icon.setFont(new Font("Segoe UI",Font.PLAIN,15));
         String pet=lh.getThuCung()==null?"Thú cưng":lh.getThuCung().getTenThuCung();
         String customer=lh.getKhachHang()==null?"Khách hàng":lh.getKhachHang().getHoTen();
         String service=lh.getDichVu()==null?"Dịch vụ Spa":lh.getDichVu().getTenDichVu();
