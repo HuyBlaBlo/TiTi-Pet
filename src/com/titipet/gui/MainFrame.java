@@ -397,6 +397,7 @@ public class MainFrame extends JFrame {
             case CHOT_CA -> dangKyChotCa(maNV, nhanVien.getVaiTro());
             case LICH_HEN -> dangKyLichHen();
             case BAN_HANG -> dangKyBanHang(maNV);
+            case DOI_TRA -> dangKyDoiTra(maNV);
             // Giữ màn hình hóa đơn đã có khi chuyển sang đăng ký panel theo quyền.
             case HOA_DON -> dangKyPanel(HOA_DON, new HoaDonPanel(new HoaDonService(nhanVien)));
             case KHACH_HANG -> dangKyKhachHang();
