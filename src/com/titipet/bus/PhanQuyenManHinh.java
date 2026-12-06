@@ -32,13 +32,13 @@ public final class PhanQuyenManHinh {
         return switch (maManHinh) {
                     case "trang-chu" -> true;
                     case "chot-ca", "lich-hen", "tiep-nhan-spa", "ban-hang",
-                         "hoa-don", "khach-hang", "thu-cung", "kho",
+                         "doi-tra", "hoa-don", "khach-hang", "thu-cung", "kho",
                          "dich-vu-san-pham", "khuyen-mai" ->
                             vaiTro == VaiTro.QUAN_LY || vaiTro == VaiTro.THU_NGAN;
                     // Mỗi thợ Spa chỉ nhìn thấy công việc được giao theo mã nhân viên đăng nhập.
                     case "dieu-phoi-spa" -> vaiTro == VaiTro.QUAN_LY || vaiTro == VaiTro.THO_SPA;
                     case "thong-ke" -> vaiTro == VaiTro.QUAN_LY;
-                    // Đổi trả chưa chốt nghiệp vụ; mã mới cũng phải khai báo quyền trước khi mở.
+                    // Mã màn hình mới phải khai báo quyền ở trên, chưa khai báo thì mặc định bị chặn.
                     default -> false;
         };
     }
