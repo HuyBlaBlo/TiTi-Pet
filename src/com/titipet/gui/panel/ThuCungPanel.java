@@ -87,6 +87,8 @@ public class ThuCungPanel extends JPanel{
     /**
      * Khởi tạo bố cục và các thành phần giao diện
      */
+    private static final int SO_THE_MOI_HANG = 4;
+
     private void initComponents() {
         setLayout(new BorderLayout(0, 16));
         setBackground(COLOR_BG);
@@ -104,7 +106,7 @@ public class ThuCungPanel extends JPanel{
         txtTimKiem = new JTextField();
         txtTimKiem.setPreferredSize(new Dimension(280, 40));
         txtTimKiem.setFont(new Font("Segoe UI", Font.PLAIN, 13));
-        txtTimKiem.putClientProperty("JTextField.placeholderText", "Nhập SĐT chủ nuôi (ít nhất 6 số)...");
+        txtTimKiem.putClientProperty("JTextField.placeholderText", "Tìm theo SĐT chủ nuôi, tên chủ nuôi hoặc tên thú cưng...");
         txtTimKiem.setBorder(BorderFactory.createCompoundBorder(
                 BorderFactory.createLineBorder(COLOR_CARD_BORDER, 1),
                 new EmptyBorder(0, 12, 0, 12)
@@ -159,10 +161,17 @@ public class ThuCungPanel extends JPanel{
         // 2. KHU VỰC LƯỚI THẺ (CARD GRID PANEL)
         // Sử dụng GridLayout linh hoạt: tự động chia nhiều cột dựa trên kích thước panel
         gridContainer = new JPanel();
-        gridContainer.setLayout(new FlowLayout(FlowLayout.LEFT, 18, 18));
+        gridContainer.setLayout(new GridLayout(0, SO_THE_MOI_HANG, 18, 18)); // 4 thẻ/hàng rồi xuống hàng
         gridContainer.setBackground(COLOR_BG);
 
-        scrollPane = new JScrollPane(gridContainer);
+        // Bọc lưới ở phía trên để các thẻ không bị kéo giãn theo chiều dọc
+        JPanel gridWrapper = new JPanel(new BorderLayout());
+        gridWrapper.setBackground(COLOR_BG);
+        gridWrapper.setBorder(new EmptyBorder(18, 0, 18, 0));
+        gridWrapper.add(gridContainer, BorderLayout.NORTH);
+
+        scrollPane = new JScrollPane(gridWrapper);
+        scrollPane.setHorizontalScrollBarPolicy(ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER);
         scrollPane.setBorder(null);
         scrollPane.setBackground(COLOR_BG);
         scrollPane.getViewport().setBackground(COLOR_BG);
@@ -178,14 +187,7 @@ public class ThuCungPanel extends JPanel{
         gridContainer.removeAll();
 
         String tuKhoa = txtTimKiem.getText().trim();
-        if (!tuKhoa.matches("[0-9]{6,15}")) {
-            JLabel hint = new JLabel("Nhập ít nhất 6 chữ số điện thoại chủ nuôi để xem hồ sơ thú cưng.");
-            hint.setForeground(COLOR_TEXT_MUTED);
-            gridContainer.add(hint);
-            gridContainer.revalidate();
-            gridContainer.repaint();
-            return;
-        }
+
         String loaiLoc = (String) cbLocLoai.getSelectedItem();
 
         try {

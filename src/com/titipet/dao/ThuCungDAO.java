@@ -17,20 +17,25 @@ public class ThuCungDAO {
      */
     public List<ThuCung> layDanhSachCard(String tuKhoa) throws SQLException {
         List<ThuCung> list = new ArrayList<>();
-        if (tuKhoa == null || !tuKhoa.strip().matches("[0-9]{6,15}")) return list;
+        String kw = tuKhoa == null ? "" : tuKhoa.strip();
+        // Chỉ lấy tối đa 20 thú cưng (mới nhất trước); từ khóa rỗng = danh sách mặc định
         String sql = """
-            SELECT tc.maThuCung, tc.tenThuCung, tc.loaiThuCung, tc.canNang, 
+            SELECT TOP (20) tc.maThuCung, tc.tenThuCung, tc.loaiThuCung, tc.canNang, 
                    tc.tinhTrangLong, tc.ghiChu,
                    kh.maKH, kh.hoTen, kh.soDienThoai
             FROM dbo.ThuCung tc
             LEFT JOIN dbo.KhachHang kh ON tc.maKH = kh.maKH
-            WHERE kh.soDienThoai LIKE ?
-            ORDER BY tc.maThuCung ASC
+            WHERE (? = '' OR kh.soDienThoai LIKE ? OR kh.hoTen LIKE ? OR tc.tenThuCung LIKE ?)
+            ORDER BY tc.maThuCung DESC
         """;
 
         Connection con = getActiveConnection();
         try (PreparedStatement stmt = con.prepareStatement(sql)) {
-            stmt.setString(1, tuKhoa.strip() + "%");
+            String pattern = "%" + kw + "%";
+            stmt.setString(1, kw);
+            stmt.setString(2, pattern);
+            stmt.setString(3, pattern);
+            stmt.setString(4, pattern);
 
             try (ResultSet rs = stmt.executeQuery()) {
                 while (rs.next()) {

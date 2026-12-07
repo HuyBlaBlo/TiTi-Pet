@@ -27,6 +27,17 @@ public class KhachHangService {
     }
     
     /**
+     * Lấy danh sách khách hàng hiển thị bảng, giới hạn số dòng (gioiHan <= 0: lấy toàn bộ)
+     */
+    public List<Object[]> layDanhSachHienThiBang(String keyword, int gioiHan) throws Exception {
+        try {
+            return khachHangDAO.getDanhSachHienThiBang(keyword, gioiHan);
+        } catch (SQLException e) {
+            throw new Exception("Lỗi khi tải danh sách khách hàng từ CSDL: " + e.getMessage());
+        }
+    }
+    
+    /**
      * Lấy danh sách toàn bộ khách hàng phục vụ các ComboBox chọn chủ nuôi
      */
     public List<KhachHang> layTatCaKhachHang() throws Exception {
