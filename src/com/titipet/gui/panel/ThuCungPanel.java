@@ -190,6 +190,20 @@ public class ThuCungPanel extends JPanel{
 
         String loaiLoc = (String) cbLocLoai.getSelectedItem();
 
+        // Chưa nhập từ khóa: không truy vấn CSDL, chỉ hiển thị gợi ý tìm kiếm
+        if (tuKhoa.isEmpty()) {
+            JPanel hintPanel = new JPanel(new FlowLayout(FlowLayout.CENTER));
+            hintPanel.setOpaque(false);
+            JLabel lblHint = new JLabel("Nhập tên thú cưng hoặc chủ nuôi để tìm kiếm.");
+            lblHint.setFont(new Font("Segoe UI", Font.ITALIC, 14));
+            lblHint.setForeground(COLOR_TEXT_MUTED);
+            hintPanel.add(lblHint);
+            gridContainer.add(hintPanel);
+            gridContainer.revalidate();
+            gridContainer.repaint();
+            return;
+        }
+
         try {
             // Lấy danh sách thú cưng từ CSDL theo từ khóa tìm kiếm
             List<ThuCung> ds = thuCungService.layDanhSachCard(tuKhoa);
