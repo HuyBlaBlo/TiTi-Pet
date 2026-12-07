@@ -90,11 +90,14 @@ public class LichHenDAO {
         }
     }
     
-    /** Tìm lịch theo tên/SĐT khách hàng hoặc tên thú cưng. */
+    /**
+     * Tìm lịch theo mã lịch, mã khách hàng, tên/SĐT khách hàng hoặc tên thú cưng
+     * (tối đa 200 dòng). Có thể giới hạn thêm theo ngày.
+     */
     public List<LichHen> timKiemLichHen(String tuKhoa, LocalDate ngay) throws SQLException {
-        String sql = SQL_SELECT_LICH_HEN + """
+        String sql = SQL_SELECT_LICH_HEN.replaceFirst("SELECT ", "SELECT TOP (200) ") + """
              WHERE (? IS NULL OR ? = '' OR kh.hoTen LIKE ? OR kh.soDienThoai LIKE ?
-                    OR tc.tenThuCung LIKE ? OR lh.maLichHen LIKE ?)
+                    OR tc.tenThuCung LIKE ? OR lh.maLichHen LIKE ? OR kh.maKH = ?)
                AND (? IS NULL OR (lh.thoiGianHen >= ? AND lh.thoiGianHen < ?))
              ORDER BY lh.thoiGianHen DESC
              """;
@@ -103,14 +106,15 @@ public class LichHenDAO {
         List<LichHen> ds = new ArrayList<>();
         try (PreparedStatement ps = getActiveConnection().prepareStatement(sql)) {
             ps.setString(1, kw); ps.setString(2, kw);
-            ps.setString(3, pattern); ps.setString(4, pattern);
-            ps.setString(5, pattern); ps.setString(6, pattern);
+            ps.setNString(3, pattern); ps.setString(4, pattern);
+            ps.setNString(5, pattern); ps.setString(6, pattern);
+            ps.setString(7, kw);
             if (ngay == null) {
-                ps.setNull(7, Types.DATE); ps.setNull(8, Types.TIMESTAMP); ps.setNull(9, Types.TIMESTAMP);
+                ps.setNull(8, Types.DATE); ps.setNull(9, Types.TIMESTAMP); ps.setNull(10, Types.TIMESTAMP);
             } else {
-                ps.setDate(7, Date.valueOf(ngay));
-                ps.setTimestamp(8, Timestamp.valueOf(ngay.atStartOfDay()));
-                ps.setTimestamp(9, Timestamp.valueOf(ngay.plusDays(1).atStartOfDay()));
+                ps.setDate(8, Date.valueOf(ngay));
+                ps.setTimestamp(9, Timestamp.valueOf(ngay.atStartOfDay()));
+                ps.setTimestamp(10, Timestamp.valueOf(ngay.plusDays(1).atStartOfDay()));
             }
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) ds.add(mapLichHen(rs));
@@ -118,7 +122,27 @@ public class LichHenDAO {
         }
         return ds;
     }
-    
+
+    /** Lịch đang chờ tiếp nhận của đúng một khách trong ngày (kiểm tra khách đến trực tiếp có lịch hay chưa). */
+    public List<LichHen> layLichChoTiepNhanCuaKhach(String maKH, LocalDate ngay) throws SQLException {
+        if (maKH == null || maKH.isBlank() || ngay == null) return new ArrayList<>();
+        String sql = SQL_SELECT_LICH_HEN + """
+             WHERE lh.maKH = ? AND lh.trangThai = 'CHO_TIEP_NHAN'
+               AND lh.thoiGianHen >= ? AND lh.thoiGianHen < ?
+             ORDER BY lh.thoiGianHen ASC
+             """;
+        List<LichHen> ds = new ArrayList<>();
+        try (PreparedStatement ps = getActiveConnection().prepareStatement(sql)) {
+            ps.setString(1, maKH);
+            ps.setTimestamp(2, Timestamp.valueOf(ngay.atStartOfDay()));
+            ps.setTimestamp(3, Timestamp.valueOf(ngay.plusDays(1).atStartOfDay()));
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) ds.add(mapLichHen(rs));
+            }
+        }
+        return ds;
+    }
+
     /** Tim lich theo so dien thoai, khong tu y load lich cua khach khac. */
     public List<LichHen> timLichTheoSoDienThoai(String soDienThoai) throws SQLException {
         String phone = soDienThoai == null ? "" : soDienThoai.strip();
@@ -143,8 +167,9 @@ public class LichHenDAO {
 
     /**
      * Thêm lịch mới. Tự sinh mã LH nếu Entity chưa có mã.
-     * Chặn trùng giờ của cùng thợ (hiện schema chưa có thời lượng dịch vụ,
-     * nên kiểm tra trùng thời điểm bắt đầu chính xác).
+     * Trong một transaction: kiểm tra thú cưng thuộc đúng khách, dịch vụ/thợ đang hoạt động,
+     * rồi chặn trùng khoảng thời gian phục vụ của thợ (existingStart &lt; newEnd AND existingEnd &gt; newStart).
+     * Trả false nếu thợ bị trùng lịch.
      */
     public boolean themLichHen(LichHen lichHen) throws SQLException {
         validateLichHen(lichHen);
@@ -155,36 +180,44 @@ public class LichHenDAO {
             if (lichHen.getMaLichHen() == null || lichHen.getMaLichHen().isBlank()) {
                 lichHen.setMaLichHen("LH" + UUID.randomUUID().toString().replace("-", "").substring(0, 10).toUpperCase());
             }
-            if (biTrungLich(con, lichHen.getThoSpa().getMaNV(), lichHen.getThoiGianHen(), null)) {
+            kiemTraThuCungThuocKhach(con, lichHen.getThuCung().getMaThuCung(), lichHen.getKhachHang().getMaKH());
+            int phut = layThoiLuongDichVuDangBan(con, lichHen.getDichVu().getMaDichVu());
+            kiemTraThoSpaHoatDong(con, lichHen.getThoSpa().getMaNV());
+            LocalDateTime batDau = lichHen.getThoiGianHen();
+            LocalDateTime ketThuc = batDau.plusMinutes(phut);
+            kiemTraTrongNgay(batDau, ketThuc);
+            if (coTrungLich(con, lichHen.getThoSpa().getMaNV(), batDau, ketThuc, null, true)) {
                 con.rollback();
                 return false;
             }
             String sql = """
-            	    INSERT INTO dbo.LichHen
-            	        (maLichHen, thoiGianHen, trangThai, maKH, maThuCung,
-            	         maDichVu, maNVThoSpa, ghiChu, soLanDoiLich)
-            	    VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0)
-            	    """;
-                try (PreparedStatement ps = con.prepareStatement(sql)) {
-                    ps.setString(1, lichHen.getMaLichHen());
-                    ps.setTimestamp(2, Timestamp.valueOf(lichHen.getThoiGianHen()));
-                    ps.setString(3, "CHO_TIEP_NHAN");
-                    ps.setString(4, lichHen.getKhachHang().getMaKH());
-                    ps.setString(5, lichHen.getThuCung().getMaThuCung());
-                    ps.setString(6, lichHen.getDichVu().getMaDichVu());
-                    ps.setString(7, lichHen.getThoSpa().getMaNV());
-                    ps.setString(8, lichHen.getGhiChu());
-                    boolean ok = ps.executeUpdate() == 1;
-                    con.commit();
-                    return ok;
-                }
-            } catch (SQLException | RuntimeException e) {
-                con.rollback();
-                throw e;
-            } finally {
-                con.setAutoCommit(oldAutoCommit);
+                INSERT INTO dbo.LichHen
+                    (maLichHen, thoiGianHen, thoiGianKetThuc, trangThai, maKH, maThuCung,
+                     maDichVu, maNVThoSpa, ghiChu, soLanDoiLich)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 0)
+                """;
+            try (PreparedStatement ps = con.prepareStatement(sql)) {
+                ps.setString(1, lichHen.getMaLichHen());
+                ps.setTimestamp(2, Timestamp.valueOf(batDau));
+                ps.setTimestamp(3, Timestamp.valueOf(ketThuc));
+                ps.setString(4, "CHO_TIEP_NHAN");
+                ps.setString(5, lichHen.getKhachHang().getMaKH());
+                ps.setString(6, lichHen.getThuCung().getMaThuCung());
+                ps.setString(7, lichHen.getDichVu().getMaDichVu());
+                ps.setString(8, lichHen.getThoSpa().getMaNV());
+                ps.setNString(9, lichHen.getGhiChu());
+                boolean ok = ps.executeUpdate() == 1;
+                if (ok) con.commit(); else con.rollback();
+                return ok;
             }
+        } catch (SQLException | RuntimeException e) {
+            con.rollback();
+            throw e;
+        } finally {
+            con.setAutoCommit(oldAutoCommit);
         }
+    }
+
     /** Đổi ngày/giờ hoặc thợ phụ trách của lịch đã tồn tại. */
     public boolean doiLichHen(String maLichHen, LocalDateTime thoiGianMoi,
             String maThoMoi, String ghiChu) throws SQLException {
@@ -210,13 +243,15 @@ public class LichHenDAO {
 
             // Lấy giờ hẹn cũ và số lần đã dời
             String sqlKiemTra = """
-                SELECT thoiGianHen, soLanDoiLich
-                FROM dbo.LichHen WITH (UPDLOCK, HOLDLOCK)
-                WHERE maLichHen = ? AND trangThai = 'CHO_TIEP_NHAN'
+                SELECT lh.thoiGianHen, lh.soLanDoiLich, dv.thoiLuongPhut
+                FROM dbo.LichHen lh WITH (UPDLOCK, HOLDLOCK)
+                JOIN dbo.DichVuSpa dv ON dv.maDichVu = lh.maDichVu
+                WHERE lh.maLichHen = ? AND lh.trangThai = 'CHO_TIEP_NHAN'
                 """;
 
             LocalDateTime thoiGianHenCu;
             int soLanDoi;
+            int phutDichVu;
 
             try (PreparedStatement ps = con.prepareStatement(sqlKiemTra)) {
                 ps.setString(1, maLichHen);
@@ -232,6 +267,7 @@ public class LichHenDAO {
                     ).toLocalDateTime();
 
                     soLanDoi = rs.getInt("soLanDoiLich");
+                    phutDichVu = rs.getInt("thoiLuongPhut");
                 }
             }
 
@@ -253,9 +289,11 @@ public class LichHenDAO {
                 );
             }
 
-            // Kiểm tra trùng lịch của thợ
-            if (biTrungLich(
-                    con, maThoMoi, thoiGianMoi, maLichHen)) {
+            // Kiểm tra thợ hợp lệ và trùng khoảng thời gian (bỏ qua chính lịch đang sửa)
+            kiemTraThoSpaHoatDong(con, maThoMoi);
+            LocalDateTime thoiGianKetThucMoi = thoiGianMoi.plusMinutes(phutDichVu);
+            kiemTraTrongNgay(thoiGianMoi, thoiGianKetThucMoi);
+            if (coTrungLich(con, maThoMoi, thoiGianMoi, thoiGianKetThucMoi, maLichHen, true)) {
                 con.rollback();
                 return false;
             }
@@ -264,6 +302,7 @@ public class LichHenDAO {
             String sql = """
                 UPDATE dbo.LichHen
                 SET thoiGianHen = ?,
+                    thoiGianKetThuc = ?,
                     maNVThoSpa = ?,
                     ghiChu = ?,
                     soLanDoiLich = soLanDoiLich + 1
@@ -274,9 +313,10 @@ public class LichHenDAO {
 
             try (PreparedStatement ps = con.prepareStatement(sql)) {
                 ps.setTimestamp(1, Timestamp.valueOf(thoiGianMoi));
-                ps.setString(2, maThoMoi);
-                ps.setString(3, ghiChu);
-                ps.setString(4, maLichHen);
+                ps.setTimestamp(2, Timestamp.valueOf(thoiGianKetThucMoi));
+                ps.setString(3, maThoMoi);
+                ps.setNString(4, ghiChu);
+                ps.setString(5, maLichHen);
 
                 boolean ok = ps.executeUpdate() == 1;
 
@@ -297,39 +337,55 @@ public class LichHenDAO {
             con.setAutoCommit(oldAutoCommit);
         }
     }
-    // ========================= 3. TRẠNG THÁI: TIẾP NHẬN / HỦY =========================
+    // ========================= 3. TRẠNG THÁI: HỦY / TỪ CHỐI =========================
+    // Không có hàm tiếp nhận riêng: DA_TIEP_NHAN chỉ được ghi cùng hóa đơn đã thanh toán
+    // trong BanHangGiaoDichDAO.lienKetLichSauThanhToan().
 
-    /** Chỉ dùng trạng thái mà CHECK constraint trong database hiện tại cho phép. */
-    public boolean capNhatTrangThai(String maLichHen, TrangThaiLichHen trangThai) throws SQLException {
-        if (maLichHen == null || maLichHen.isBlank() || trangThai == null) {
-            throw new IllegalArgumentException("Mã lịch và trạng thái không được để trống.");
-        }
-        final String dbStatus = switch (trangThai) {
-            case CHO_TIEP_NHAN -> "CHO_TIEP_NHAN";
-            case DA_TIEP_NHAN -> "DA_TIEP_NHAN";
-            case DA_HUY -> "HUY";
-            default -> throw new IllegalArgumentException(
-                    "Database hiện tại chưa hỗ trợ trạng thái " + trangThai + ".");
-        };
-        String sql = "UPDATE dbo.LichHen SET trangThai = ? WHERE maLichHen = ?";
+    /**
+     * Từ chối cung cấp dịch vụ ngay tại bước tiếp nhận (trước thanh toán): hủy lịch
+     * và lưu lý do vào ghiChu. Chỉ áp dụng cho lịch còn CHO_TIEP_NHAN.
+     */
+    public boolean tuChoiTiepNhan(String maLichHen, String lyDo) throws SQLException {
+        if (maLichHen == null || maLichHen.isBlank())
+            throw new IllegalArgumentException("Vui lòng chọn lịch cần từ chối.");
+        if (lyDo == null || lyDo.isBlank())
+            throw new IllegalArgumentException("Vui lòng nhập lý do từ chối.");
+        String sql = """
+            UPDATE dbo.LichHen
+            SET trangThai = 'HUY',
+                ghiChu = LEFT(CONCAT(COALESCE(ghiChu, N''), N' | Từ chối dịch vụ: ', ?), 1000)
+            WHERE maLichHen = ? AND trangThai = 'CHO_TIEP_NHAN'
+            """;
         try (PreparedStatement ps = getActiveConnection().prepareStatement(sql)) {
-            ps.setString(1, dbStatus);
+            ps.setNString(1, lyDo.strip());
             ps.setString(2, maLichHen);
             return ps.executeUpdate() == 1;
         }
     }
-    public boolean tiepNhanLichHen(String maLichHen) throws SQLException {
-        return capNhatTrangThai(maLichHen, TrangThaiLichHen.DA_TIEP_NHAN);
-    }
 
     public boolean huyLichHen(String maLichHen) throws SQLException {
+        return huyLichHen(maLichHen, null);
+    }
+
+    /**
+     * Hủy lịch chưa tiếp nhận kèm lý do (khách hủy, vắng hẹn, ...). Lý do được nối vào ghiChu.
+     * Lịch đã thanh toán/chuyển cho thợ không được hủy tại đây.
+     */
+    public boolean huyLichHen(String maLichHen, String lyDo) throws SQLException {
         if (maLichHen == null || maLichHen.isBlank())
             throw new IllegalArgumentException("Vui lòng chọn mã lịch cần hủy.");
-        // Không được hủy lịch đã được thanh toán và chuyển cho thợ.
-        String sql = "UPDATE dbo.LichHen SET trangThai = 'HUY' "
-                + "WHERE maLichHen = ? AND trangThai = 'CHO_TIEP_NHAN'";
+        String sql = """
+            UPDATE dbo.LichHen
+            SET trangThai = 'HUY',
+                ghiChu = CASE WHEN ? IS NULL THEN ghiChu
+                              ELSE LEFT(CONCAT(COALESCE(ghiChu, N''), N' | Lý do hủy: ', ?), 1000) END
+            WHERE maLichHen = ? AND trangThai = 'CHO_TIEP_NHAN'
+            """;
+        String ly = (lyDo == null || lyDo.isBlank()) ? null : lyDo.strip();
         try (PreparedStatement ps = getActiveConnection().prepareStatement(sql)) {
-            ps.setString(1, maLichHen);
+            ps.setNString(1, ly);
+            ps.setNString(2, ly);
+            ps.setString(3, maLichHen);
             return ps.executeUpdate() == 1;
         }
     }
@@ -416,24 +472,81 @@ public class LichHenDAO {
     
  // ========================= 5. HÀM HỖ TRỢ =========================
 
-    private boolean biTrungLich(Connection con, String maTho, LocalDateTime thoiGian,
-                                String maLichBoQua) throws SQLException {
-        String sql = """
-            SELECT COUNT(*)
-            FROM dbo.LichHen WITH (UPDLOCK, HOLDLOCK)
-            WHERE maNVThoSpa = ? AND thoiGianHen = ? AND trangThai <> 'HUY'
-              AND (? IS NULL OR maLichHen <> ?)
+    /**
+     * Hai khoảng thời gian trùng khi: existingStart &lt; newEnd AND existingEnd &gt; newStart.
+     * Lịch chưa có giờ kết thúc được tính theo thời lượng dịch vụ. Bỏ qua lịch đã hủy
+     * và lịch có mã {@code maLichBoQua} (chính lịch đang đổi/tiếp nhận).
+     * {@code khoa = true} dùng khóa UPDLOCK/HOLDLOCK, phải gọi trong transaction ghi dữ liệu.
+     */
+    static boolean coTrungLich(Connection con, String maTho, LocalDateTime batDau, LocalDateTime ketThuc,
+                               String maLichBoQua, boolean khoa) throws SQLException {
+        String sql = "SELECT COUNT(*) FROM dbo.LichHen lh " + (khoa ? "WITH (UPDLOCK, HOLDLOCK) " : "") + """
+            JOIN dbo.DichVuSpa dv ON dv.maDichVu = lh.maDichVu
+            WHERE lh.maNVThoSpa = ? AND lh.trangThai <> 'HUY'
+              AND lh.thoiGianHen >= DATEADD(DAY, -1, ?) AND lh.thoiGianHen < ?
+              AND COALESCE(lh.thoiGianKetThuc, DATEADD(MINUTE, dv.thoiLuongPhut, lh.thoiGianHen)) > ?
+              AND (? IS NULL OR lh.maLichHen <> ?)
             """;
         try (PreparedStatement ps = con.prepareStatement(sql)) {
             ps.setString(1, maTho);
-            ps.setTimestamp(2, Timestamp.valueOf(thoiGian));
-            ps.setString(3, maLichBoQua);
-            ps.setString(4, maLichBoQua);
+            ps.setTimestamp(2, Timestamp.valueOf(batDau));
+            ps.setTimestamp(3, Timestamp.valueOf(ketThuc));
+            ps.setTimestamp(4, Timestamp.valueOf(batDau));
+            ps.setString(5, maLichBoQua);
+            ps.setString(6, maLichBoQua);
             try (ResultSet rs = ps.executeQuery()) {
                 return rs.next() && rs.getInt(1) > 0;
             }
         }
     }
+
+    /** Kiểm tra không khóa dữ liệu, dùng để báo sớm trên giao diện (lần kiểm tra cuối vẫn nằm trong transaction ghi). */
+    public boolean thoSpaBiTrungLich(String maTho, LocalDateTime batDau, LocalDateTime ketThuc,
+                                     String maLichBoQua) throws SQLException {
+        return coTrungLich(getActiveConnection(), maTho, batDau, ketThuc, maLichBoQua, false);
+    }
+
+    /** Thời lượng dịch vụ đang bán; ném lỗi nghiệp vụ nếu dịch vụ không tồn tại hoặc ngừng hoạt động. */
+    private int layThoiLuongDichVuDangBan(Connection con, String maDichVu) throws SQLException {
+        try (PreparedStatement ps = con.prepareStatement(
+                "SELECT thoiLuongPhut FROM dbo.DichVuSpa WHERE maDichVu = ? AND dangHoatDong = 1")) {
+            ps.setString(1, maDichVu);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (!rs.next()) throw new IllegalArgumentException("Dịch vụ không tồn tại hoặc đã ngừng hoạt động.");
+                int phut = rs.getInt(1);
+                if (phut <= 0) throw new IllegalArgumentException("Thời lượng dịch vụ không hợp lệ.");
+                return phut;
+            }
+        }
+    }
+
+    private void kiemTraThoSpaHoatDong(Connection con, String maTho) throws SQLException {
+        try (PreparedStatement ps = con.prepareStatement(
+                "SELECT 1 FROM dbo.NhanVien WHERE maNV = ? AND vaiTro = 'THO_SPA' AND dangHoatDong = 1")) {
+            ps.setString(1, maTho);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (!rs.next()) throw new IllegalArgumentException("Thợ Spa không hợp lệ hoặc đã ngừng làm việc.");
+            }
+        }
+    }
+
+    private void kiemTraThuCungThuocKhach(Connection con, String maThuCung, String maKH) throws SQLException {
+        try (PreparedStatement ps = con.prepareStatement(
+                "SELECT 1 FROM dbo.ThuCung WHERE maThuCung = ? AND maKH = ?")) {
+            ps.setString(1, maThuCung);
+            ps.setString(2, maKH);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (!rs.next()) throw new IllegalArgumentException("Thú cưng không thuộc khách hàng đã chọn.");
+            }
+        }
+    }
+
+    private static void kiemTraTrongNgay(LocalDateTime batDau, LocalDateTime ketThuc) {
+        if (!ketThuc.toLocalDate().equals(batDau.toLocalDate()))
+            throw new IllegalArgumentException(
+                    "Dịch vụ kết thúc sang ngày hôm sau. Vui lòng chọn khung giờ sớm hơn.");
+    }
+
     private void validateLichHen(LichHen lh) {
         if (lh == null || lh.getThoiGianHen() == null || lh.getKhachHang() == null
                 || lh.getThuCung() == null || lh.getDichVu() == null || lh.getThoSpa() == null
