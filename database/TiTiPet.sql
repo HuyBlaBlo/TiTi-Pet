@@ -1,4 +1,4 @@
-﻿/*
+/*
  TiTi Pet - DATABASE THONG NHAT (theo bao cao Nhom 06, ban v3)
  File 1/2: TiTiPet.sql - cau truc, FK, CHECK, view, stored procedure.
  Gop: TiTiPet(1).sql + 10_spa_flow_link.sql + rang buoc ma hoa don tu 11_fix_nhan_su_hoa_don.sql.
@@ -151,23 +151,12 @@ BEGIN
         tienDauCa           DECIMAL(18,2)     NOT NULL CONSTRAINT DF_CaLamViec_Tien DEFAULT (0),
         trangThai           VARCHAR(20)       NOT NULL CONSTRAINT DF_CaLamViec_TrangThai DEFAULT ('DANG_MO'),
         ghiChu              NVARCHAR(1000)    NULL,
-        -- Quan ly duyet yeu cau mo ca: CHO_DUYET_MO -> DANG_MO (duyet) | TU_CHOI_MO (tu choi)
-        maNVDuyetMo         VARCHAR(20)       NULL,
-        thoiGianDuyetMo     DATETIME2(0)      NULL,
-        lyDoTuChoiMo        NVARCHAR(500)     NULL,
         CONSTRAINT PK_CaLamViec PRIMARY KEY (maCa),
         CONSTRAINT CK_CaLamViec_ThoiGian CHECK (thoiGianKetThuc IS NULL OR thoiGianKetThuc > thoiGianBatDau),
         CONSTRAINT CK_CaLamViec_Tien CHECK (tienDauCa >= 0),
-        CONSTRAINT CK_CaLamViec_TrangThai CHECK (trangThai IN ('CHO_DUYET_MO','TU_CHOI_MO','DANG_MO','CHO_XAC_NHAN','DA_CHOT')),
-        -- Nguoi duyet phai khac nguoi mo ca (chan tu duyet o tang CSDL)
-        CONSTRAINT CK_CaLamViec_KhongTuDuyet CHECK (maNVDuyetMo IS NULL OR maNVDuyetMo <> maNV)
+        CONSTRAINT CK_CaLamViec_TrangThai CHECK (trangThai IN ('DANG_MO','CHO_XAC_NHAN','DA_CHOT'))
     );
 END;
-GO
--- Moi nhan vien toi da 1 ca chua ket thuc (cho duyet / dang mo / cho xac nhan ket ca).
-IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name=N'UX_CaLamViec_MotCaChuaKetThuc' AND object_id=OBJECT_ID(N'dbo.CaLamViec'))
-    CREATE UNIQUE INDEX UX_CaLamViec_MotCaChuaKetThuc ON dbo.CaLamViec(maNV)
-        WHERE trangThai IN ('CHO_DUYET_MO','DANG_MO','CHO_XAC_NHAN');
 GO
 
 -- 06 / ThuCung
@@ -251,7 +240,6 @@ BEGIN
         maDichVu            VARCHAR(20)       NOT NULL,
         maNVThoSpa          VARCHAR(20)       NULL,
         ghiChu              NVARCHAR(1000)    NULL,
-        soLanDoiLich        INT               NOT NULL CONSTRAINT DF_LichHen_SoLanDoiLich DEFAULT (0),
         CONSTRAINT PK_LichHen PRIMARY KEY (maLichHen),
         CONSTRAINT CK_LichHen_TrangThai CHECK (trangThai IN ('CHO_TIEP_NHAN','DA_TIEP_NHAN','HUY')),
         CONSTRAINT CK_LichHen_ThoiGian CHECK (thoiGianKetThuc IS NULL OR thoiGianKetThuc > thoiGianHen)
@@ -487,9 +475,6 @@ GO
 IF NOT EXISTS (SELECT 1 FROM sys.foreign_keys WHERE name=N'FK_CaLamViec_NhanVien' AND parent_object_id=OBJECT_ID(N'dbo.CaLamViec'))
     ALTER TABLE dbo.CaLamViec WITH CHECK ADD CONSTRAINT FK_CaLamViec_NhanVien FOREIGN KEY (maNV) REFERENCES dbo.NhanVien(maNV);
 GO
-IF NOT EXISTS (SELECT 1 FROM sys.foreign_keys WHERE name=N'FK_CaLamViec_NguoiDuyetMo' AND parent_object_id=OBJECT_ID(N'dbo.CaLamViec'))
-    ALTER TABLE dbo.CaLamViec WITH CHECK ADD CONSTRAINT FK_CaLamViec_NguoiDuyetMo FOREIGN KEY (maNVDuyetMo) REFERENCES dbo.NhanVien(maNV);
-GO
 IF NOT EXISTS (SELECT 1 FROM sys.foreign_keys WHERE name=N'FK_ThuCung_KhachHang' AND parent_object_id=OBJECT_ID(N'dbo.ThuCung'))
     ALTER TABLE dbo.ThuCung WITH CHECK ADD CONSTRAINT FK_ThuCung_KhachHang FOREIGN KEY (maKH) REFERENCES dbo.KhachHang(maKH);
 GO
@@ -695,6 +680,23 @@ BEGIN
     FROM dbo.HoaDon
     WHERE maCa=@maCa AND trangThai='DA_THANH_TOAN'
     GROUP BY maCa, phuongThucThanhToan;
+END;
+GO
+
+
+-- ============================================================
+-- Bang HoaDonLuuTru (dong bo tu patch_invoice_encrypted_20261111.sql)
+-- Luu snapshot GZIP + AES-256-GCM (.tpet) cho moi hoa don thanh toan
+-- ============================================================
+IF OBJECT_ID(N'dbo.HoaDonLuuTru', N'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.HoaDonLuuTru (
+        maHoaDon VARCHAR(30) NOT NULL PRIMARY KEY,
+        duLieuMaHoa VARBINARY(MAX) NOT NULL,
+        ngayLuu DATETIME2(0) NOT NULL CONSTRAINT DF_HoaDonLuuTru_Ngay DEFAULT SYSDATETIME(),
+        CONSTRAINT FK_HoaDonLuuTru_HoaDon FOREIGN KEY (maHoaDon)
+            REFERENCES dbo.HoaDon(maHoaDon)
+    );
 END;
 GO
 
