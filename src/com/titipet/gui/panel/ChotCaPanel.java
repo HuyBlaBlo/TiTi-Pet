@@ -4,6 +4,7 @@ package com.titipet.gui.panel;
 import com.titipet.gui.component.TieuDeManHinhPanel;
 import com.titipet.bus.ChotCaService;
 import com.titipet.dao.CaLamViecDAO.TongHopCa;
+import com.titipet.dao.CaLamViecDAO.YeuCauMoCa;
 import com.titipet.dao.PhieuKetCaDAO.PhieuChoDuyet;
 import com.titipet.entity.enums.VaiTro;
 
@@ -118,6 +119,13 @@ public class ChotCaPanel extends JPanel {
     private final JButton tuChoi =
             secondary("Từ chối / yêu cầu kiểm tra");
 
+    // Quan ly duyet yeu cau mo ca
+    private final DefaultListModel<YeuCauMoCa> dsMoCa = new DefaultListModel<>();
+    private final JList<YeuCauMoCa> danhSachMoCa = new JList<>(dsMoCa);
+    private final JTabbedPane tabQuanLy = new JTabbedPane();
+    private final JButton duyetMoCa = primary("Duyệt mở ca");
+    private final JButton tuChoiMoCa = secondary("Từ chối mở ca");
+
     private TongHopCa caDangXem;
 
     private final JLabel loiKhongCoCa =
@@ -223,7 +231,16 @@ public class ChotCaPanel extends JPanel {
             duyet.addActionListener(e -> xuLyPhieu(true));
             tuChoi.addActionListener(e -> xuLyPhieu(false));
 
+            duyetMoCa.addActionListener(e -> xuLyMoCa(true));
+            tuChoiMoCa.addActionListener(e -> xuLyMoCa(false));
+            danhSachMoCa.addListSelectionListener(e -> {
+                boolean coChon = danhSachMoCa.getSelectedValue() != null;
+                duyetMoCa.setEnabled(coChon);
+                tuChoiMoCa.setEnabled(coChon);
+            });
+
             taiDanhSach();
+            taiDanhSachMoCa();
         }
     }
 
@@ -447,7 +464,7 @@ fields.add(labelAndValue("Mã ca đang làm", maCaLabel));
         leftFoot.add(soPhieuCho, BorderLayout.WEST);
 
         JButton lamMoi = secondary("Làm mới danh sách");
-        lamMoi.addActionListener(e -> taiDanhSach());
+        lamMoi.addActionListener(e -> { taiDanhSach(); taiDanhSachMoCa(); });
 
         leftFoot.add(lamMoi, BorderLayout.EAST);
         left.add(leftFoot, BorderLayout.SOUTH);
@@ -502,27 +519,55 @@ fields.add(labelAndValue("Mã ca đang làm", maCaLabel));
 
         history.add(
                 sectionTitle(
-                        "Lịch sử & ghi chú duyệt",
-                        "Phiếu phê duyệt sẽ chuyển ca sang trạng thái ĐÃ CHỐT"
+                        "Yêu cầu mở ca chờ duyệt",
+                        "Thu ngân chỉ bán hàng được sau khi ca được duyệt"
                 ),
                 BorderLayout.NORTH
         );
 
-        history.add(
-                text(
-                        "Nếu từ chối, Thu ngân được kiểm tra lại và gửi lại phiếu.",
-                        12, MUTED, Font.PLAIN
-                ),
-                BorderLayout.CENTER
-        );
+        danhSachMoCa.setFont(BODY);
+        danhSachMoCa.setFixedCellHeight(50);
+        danhSachMoCa.setCellRenderer((list, y, index, selected, focus) -> {
+            JPanel line = new JPanel(new BorderLayout(8, 2));
+            line.setOpaque(true);
+            line.setBackground(selected ? PALE_BLUE : WHITE);
+            line.setBorder(new EmptyBorder(6, 12, 6, 12));
+            line.add(text(y.maCa() + " • " + y.tenNV() + " (" + y.maNV() + ")",
+                    13, NAVY, Font.BOLD), BorderLayout.NORTH);
+            line.add(text("Tiền đầu ca: " + tien(y.tienDauCa()) + " | Gửi lúc "
+                    + y.thoiGianYeuCau().format(DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm")),
+                    11, MUTED, Font.PLAIN), BorderLayout.SOUTH);
+            return line;
+        });
+        JScrollPane moCaScroll = new JScrollPane(danhSachMoCa);
+        moCaScroll.setBorder(BorderFactory.createLineBorder(LINE));
+        moCaScroll.setPreferredSize(new Dimension(300, 260));
+
+        JPanel moCaBody = vertical(8);
+        moCaBody.add(moCaScroll);
+        moCaBody.add(duyetMoCa);
+        moCaBody.add(tuChoiMoCa);
+        duyetMoCa.setEnabled(false);
+        tuChoiMoCa.setEnabled(false);
+        history.add(moCaBody, BorderLayout.CENTER);
 
         JPanel right = new JPanel(new BorderLayout(0, 14));
         right.setOpaque(false);
 
         right.add(detail, BorderLayout.NORTH);
-        right.add(history, BorderLayout.CENTER);
 
-        return columns(left, right);
+        // Hai nghiep vu duyet tach thanh 2 tab de Quan ly khong bo sot yeu cau mo ca.
+        JPanel tabMoCa = new JPanel(new BorderLayout());
+        tabMoCa.setOpaque(false);
+        tabMoCa.add(history, BorderLayout.CENTER);
+        tabQuanLy.addTab("Phiếu kết ca chờ duyệt", columns(left, right));
+        tabQuanLy.addTab("Yêu cầu mở ca chờ duyệt (0)", tabMoCa);
+        tabQuanLy.setFont(BODY);
+
+        JPanel root = new JPanel(new BorderLayout());
+        root.setOpaque(false);
+        root.add(tabQuanLy, BorderLayout.CENTER);
+        return root;
     }
     // =====================================================
 // MO CA LAM VIEC
@@ -547,7 +592,7 @@ private void moCa() {
 
     int xacNhan = JOptionPane.showConfirmDialog(
             this,
-            "Bạn có chắc chắn muốn mở ca không?"
+            "Gửi yêu cầu mở ca để Quản lý duyệt?"
                     + "\nTiền đầu ca: " + tien(tienDauCa),
             "Xác nhận mở ca",
             JOptionPane.YES_NO_OPTION
@@ -565,9 +610,10 @@ private void moCa() {
 
                 JOptionPane.showMessageDialog(
                         this,
-                        "Mở ca thành công!"
+                        "Đã gửi yêu cầu mở ca, đang CHỜ QUẢN LÝ DUYỆT."
                                 + "\nMã ca: " + maCa
-                                + "\nTiền đầu ca: " + tien(tienDauCa),
+                                + "\nTiền đầu ca: " + tien(tienDauCa)
+                                + "\nChưa thể bán hàng cho đến khi ca được duyệt.",
                         "Thông báo",
                         JOptionPane.INFORMATION_MESSAGE
                 );
@@ -621,8 +667,10 @@ private void moCa() {
                         );
                         return;
                     }
-                    moCaPanel.setVisible(false);
-                    moCaButton.setEnabled(false);
+                    // Bi tu choi mo ca thi cho gui yeu cau moi; cho duyet/dang mo thi an.
+                    boolean biTuChoi = "TU_CHOI_MO".equals(ca.trangThai());
+                    moCaPanel.setVisible(biTuChoi);
+                    moCaButton.setEnabled(biTuChoi);
 
                     // Cap nhat giao dien
                     moCaPanel.revalidate();
@@ -661,8 +709,80 @@ private void moCa() {
                         loiKhongCoCa.setText("");
                     }
 
+                    if ("CHO_DUYET_MO".equals(ca.trangThai())) {
+                        trangThaiBadge.setText("Ca đang chờ quản lý duyệt");
+                        loiKhongCoCa.setText("Ca đang chờ quản lý duyệt, chưa thể bán hàng hay chốt ca.");
+                        thongBao.setText("Ca đang chờ quản lý duyệt.");
+                    } else if (biTuChoi) {
+                        trangThaiBadge.setText("Yêu cầu mở ca bị từ chối");
+                        loiKhongCoCa.setText("Yêu cầu mở ca bị từ chối. Hãy gửi yêu cầu mở ca lại.");
+                        thongBao.setText("Yêu cầu mở ca bị từ chối.");
+                    }
+
                     tinhChenhLech();
                 }
+        );
+    }
+
+    /** Nạp lại dữ liệu khi mở màn hình (vd. ca vừa được Quản lý duyệt). */
+    public void taiDuLieu() {
+        if (vaiTro == VaiTro.THU_NGAN) {
+            taiCa();
+        } else if (vaiTro == VaiTro.QUAN_LY) {
+            taiDanhSach();
+            taiDanhSachMoCa();
+        }
+    }
+
+    // =====================================================
+    // QUAN LY DUYET / TU CHOI MO CA
+    // =====================================================
+
+    private void taiDanhSachMoCa() {
+        chayNen(
+                service::layYeuCauMoCaChoDuyet,
+                ds -> {
+                    dsMoCa.clear();
+                    for (YeuCauMoCa y : ds) dsMoCa.addElement(y);
+                    tabQuanLy.setTitleAt(1, "Yêu cầu mở ca chờ duyệt (" + ds.size() + ")");
+                    // Co yeu cau mo ca moi thi dua Quan ly sang tab do ngay.
+                    if (!ds.isEmpty() && tabQuanLy.getSelectedIndex() == 0
+                            && danhSach.isEmpty()) {
+                        tabQuanLy.setSelectedIndex(1);
+                    }
+                }
+        );
+    }
+
+    private void xuLyMoCa(boolean dongY) {
+        YeuCauMoCa y = danhSachMoCa.getSelectedValue();
+        if (y == null) {
+            thongBao.setText("Chọn một yêu cầu mở ca trước khi xử lý.");
+            return;
+        }
+        String action = dongY ? "DUYỆT" : "TỪ CHỐI";
+        int confirm = JOptionPane.showConfirmDialog(
+                this,
+                "Ca: " + y.maCa() + "\nNhân viên: " + y.tenNV() + " (" + y.maNV() + ")"
+                        + "\nTiền đầu ca: " + tien(y.tienDauCa())
+                        + "\n\nXác nhận " + action + " mở ca?",
+                action + " mở ca",
+                JOptionPane.YES_NO_OPTION
+        );
+        if (confirm != JOptionPane.YES_OPTION) return;
+
+        String lyDo = null;
+        if (!dongY) {
+            lyDo = JOptionPane.showInputDialog(this, "Nhập lý do từ chối mở ca:");
+            if (lyDo == null || lyDo.isBlank()) return;
+        }
+        final String lyDoGui = lyDo;
+        chayNen(
+                () -> {
+                    service.duyetMoCa(maNV, vaiTro, y.maCa(), dongY, lyDoGui);
+                    return Boolean.TRUE;
+                },
+                ok -> taiDanhSachMoCa()
         );
     }
 

@@ -61,7 +61,7 @@ public class CaLamViecDAO {
             tienDauCa,
             trangThai
         )
-        VALUES (?, ?, SYSDATETIME(), ?, 'DANG_MO')
+        VALUES (?, ?, SYSDATETIME(), ?, 'CHO_DUYET_MO')
         """;
 
     synchronized (ConnectDB.class) {
@@ -71,12 +71,12 @@ public class CaLamViecDAO {
         try {
             con.setAutoCommit(false);
 
-            // Không cho một nhân viên mở hai ca cùng lúc.
+            // Không cho một nhân viên có hai ca cùng lúc (chờ duyệt, đang mở, chờ xác nhận kết ca).
             String check = """
-                SELECT TOP 1 maCa
+                SELECT TOP 1 maCa, trangThai
                 FROM dbo.CaLamViec WITH (UPDLOCK, HOLDLOCK)
                 WHERE maNV = ?
-                  AND trangThai = 'DANG_MO'
+                  AND trangThai IN ('CHO_DUYET_MO','DANG_MO','CHO_XAC_NHAN')
                 """;
 
             try (PreparedStatement ps =
@@ -87,7 +87,8 @@ public class CaLamViecDAO {
                 try (ResultSet rs = ps.executeQuery()) {
                     if (rs.next()) {
                         throw new SQLException(
-                            "Nhân viên đã có ca đang mở: "
+                            "Nhân viên đã có ca chưa kết thúc ("
+                            + rs.getString("trangThai") + "): "
                             + rs.getString("maCa")
                         );
                     }
@@ -116,6 +117,116 @@ public class CaLamViecDAO {
         }
     }
 }
+    /** Trạng thái ca gần nhất của nhân viên (null nếu chưa từng có ca). */
+    public record TrangThaiCaMoiNhat(String maCa, String trangThai, String lyDoTuChoi) {}
+
+    public TrangThaiCaMoiNhat layTrangThaiMoiNhat(String maNV) throws SQLException {
+        String sql = """
+            SELECT TOP 1 maCa, trangThai, lyDoTuChoiMo
+            FROM dbo.CaLamViec
+            WHERE maNV = ?
+            ORDER BY thoiGianBatDau DESC, maCa DESC
+            """;
+        synchronized (ConnectDB.class) {
+            Connection con = ketNoi();
+            try (PreparedStatement ps = con.prepareStatement(sql)) {
+                ps.setString(1, maNV);
+                try (ResultSet rs = ps.executeQuery()) {
+                    return rs.next()
+                        ? new TrangThaiCaMoiNhat(rs.getString(1), rs.getString(2), rs.getString(3))
+                        : null;
+                }
+            }
+        }
+    }
+
+    /** Yêu cầu mở ca đang chờ quản lý duyệt. */
+    public record YeuCauMoCa(String maCa, String maNV, String tenNV,
+                             BigDecimal tienDauCa, java.time.LocalDateTime thoiGianYeuCau) {
+        @Override public String toString() {
+            return maCa + " - " + tenNV + " (" + maNV + ")";
+        }
+    }
+
+    public java.util.List<YeuCauMoCa> layYeuCauMoCaChoDuyet() throws SQLException {
+        String sql = """
+            SELECT c.maCa, c.maNV, n.hoTen, c.tienDauCa, c.thoiGianBatDau
+            FROM dbo.CaLamViec c
+            JOIN dbo.NhanVien n ON n.maNV = c.maNV
+            WHERE c.trangThai = 'CHO_DUYET_MO'
+            ORDER BY c.thoiGianBatDau
+            """;
+        java.util.List<YeuCauMoCa> ds = new java.util.ArrayList<>();
+        synchronized (ConnectDB.class) {
+            Connection con = ketNoi();
+            try (PreparedStatement ps = con.prepareStatement(sql);
+                 ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    ds.add(new YeuCauMoCa(rs.getString(1), rs.getString(2), rs.getString(3),
+                        rs.getBigDecimal(4), rs.getTimestamp(5).toLocalDateTime()));
+                }
+            }
+        }
+        return ds;
+    }
+
+    /**
+     * Duyệt / từ chối mở ca. Người duyệt phải là Quản lý đang hoạt động và khác người mở ca.
+     * Ghi người duyệt + thời điểm duyệt; duyệt xong ca mới sang DANG_MO.
+     */
+    public void duyetMoCa(String maCa, String maNguoiDuyet, boolean dongY, String lyDo)
+            throws SQLException {
+        synchronized (ConnectDB.class) {
+            Connection con = ketNoi();
+            boolean autoCommit = con.getAutoCommit();
+            try {
+                con.setAutoCommit(false);
+                try (PreparedStatement ps = con.prepareStatement("""
+                        SELECT 1 FROM dbo.NhanVien
+                        WHERE maNV = ? AND vaiTro = 'QUAN_LY' AND dangHoatDong = 1
+                        """)) {
+                    ps.setString(1, maNguoiDuyet);
+                    try (ResultSet rs = ps.executeQuery()) {
+                        if (!rs.next()) throw new SQLException("Chỉ Quản lý đang hoạt động được duyệt mở ca.");
+                    }
+                }
+                String maNVMoCa;
+                try (PreparedStatement ps = con.prepareStatement("""
+                        SELECT maNV FROM dbo.CaLamViec WITH (UPDLOCK, HOLDLOCK)
+                        WHERE maCa = ? AND trangThai = 'CHO_DUYET_MO'
+                        """)) {
+                    ps.setString(1, maCa);
+                    try (ResultSet rs = ps.executeQuery()) {
+                        if (!rs.next()) throw new SQLException("Yêu cầu mở ca không còn chờ duyệt.");
+                        maNVMoCa = rs.getString(1);
+                    }
+                }
+                if (maNVMoCa.equals(maNguoiDuyet))
+                    throw new SQLException("Không được tự duyệt ca do chính mình mở.");
+                try (PreparedStatement ps = con.prepareStatement("""
+                        UPDATE dbo.CaLamViec SET
+                          trangThai = ?, maNVDuyetMo = ?, thoiGianDuyetMo = SYSDATETIME(),
+                          thoiGianBatDau = CASE WHEN ? = 1 THEN SYSDATETIME() ELSE thoiGianBatDau END,
+                          lyDoTuChoiMo = ?
+                        WHERE maCa = ? AND trangThai = 'CHO_DUYET_MO'
+                        """)) {
+                    ps.setString(1, dongY ? "DANG_MO" : "TU_CHOI_MO");
+                    ps.setString(2, maNguoiDuyet);
+                    ps.setInt(3, dongY ? 1 : 0);
+                    ps.setString(4, dongY ? null : lyDo);
+                    ps.setString(5, maCa);
+                    if (ps.executeUpdate() != 1) throw new SQLException("Không cập nhật được ca.");
+                }
+                con.commit();
+            } catch (SQLException e) {
+                con.rollback();
+                throw e;
+            } finally {
+                con.setAutoCommit(autoCommit);
+            }
+        }
+    }
+
     public record TongHopCa(
             String maCa,
             String maNV,
@@ -150,11 +261,15 @@ public class CaLamViecDAO {
         synchronized (ConnectDB.class) {
 
             String sql = """
-                SELECT TOP 1 maCa
-                FROM dbo.CaLamViec
-                WHERE maNV = ?
-                  AND trangThai IN ('DANG_MO','CHO_XAC_NHAN')
-                ORDER BY thoiGianBatDau DESC
+                SELECT TOP 1 c.maCa
+                FROM dbo.CaLamViec c
+                WHERE c.maNV = ?
+                  AND (c.trangThai IN ('CHO_DUYET_MO','DANG_MO','CHO_XAC_NHAN')
+                       OR (c.trangThai = 'TU_CHOI_MO' AND NOT EXISTS (
+                            SELECT 1 FROM dbo.CaLamViec x
+                            WHERE x.maNV = c.maNV
+                              AND x.thoiGianBatDau > c.thoiGianBatDau)))
+                ORDER BY c.thoiGianBatDau DESC
                 """;
 
             try (PreparedStatement ps =

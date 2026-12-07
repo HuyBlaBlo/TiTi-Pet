@@ -17,6 +17,7 @@ import java.util.List;
 public class DoiTraService {
 
     private final DoiTraDAO dao = new DoiTraDAO();
+    private final TrangThaiCaService trangThaiCa = new TrangThaiCaService();
     private final com.titipet.dao.DoiTraGiaoDichDAO giaoDichDao = new com.titipet.dao.DoiTraGiaoDichDAO();
 
     public record KetQua(
@@ -77,6 +78,7 @@ public class DoiTraService {
         if (maNV == null || maNV.isBlank()) {
             throw new IllegalArgumentException("Chưa đăng nhập tài khoản Thu ngân.");
         }
+        trangThaiCa.yeuCauCaDangMo(maNV);
         BaoGiaDoi bg = baoGiaDoi(hd, cu, moi, tinhTrangDat, khongThuocNhomCam);
         if (!bg.hopLe()) throw new IllegalArgumentException(bg.thongBao());
         if (chenhLechDaBaoGia == null ||
@@ -113,6 +115,7 @@ public class DoiTraService {
             String nv, DoiTraDAO.HoaDonGoc hd, DoiTraDAO.DongHang cu,
             BigDecimal tienDuKien, String phuongThucHoan, boolean daHoan,
             boolean tinhTrang, boolean nhomHangDat) {
+        trangThaiCa.yeuCauCaDangMo(nv);
         BaoGiaTra bg = baoGiaTra(hd,cu,tinhTrang,nhomHangDat);
         if (!bg.hopLe()) throw new IllegalArgumentException(bg.thongBao());
         if (tienDuKien==null || bg.tienHoan().compareTo(tienDuKien)!=0)

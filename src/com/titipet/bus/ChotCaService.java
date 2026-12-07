@@ -11,6 +11,7 @@ import java.util.Optional;
 public class ChotCaService {
     private final CaLamViecDAO caDao = new CaLamViecDAO();
     private final PhieuKetCaDAO phieuDao = new PhieuKetCaDAO();
+    private final TrangThaiCaService trangThaiCa = new TrangThaiCaService();
 
     public Optional<CaLamViecDAO.TongHopCa> layCaHienTai(String maNV) {
         kiemTraMa(maNV, "Chưa có nhân viên đăng nhập.");
@@ -22,6 +23,7 @@ public class ChotCaService {
         kiemTraMa(maNV, "Chưa có nhân viên đăng nhập.");
         if (tienMatThucTe == null || tienMatThucTe.signum() < 0)
             throw new IllegalArgumentException("Tiền mặt thực tế phải >= 0.");
+        trangThaiCa.yeuCauCaDangMo(maNV); // ca phải được quản lý duyệt mở mới chốt được
         try { return phieuDao.guiPhieu(maNV, tienMatThucTe); }
         catch (SQLException e) { throw new IllegalStateException(e.getMessage(), e); }
     }
@@ -43,22 +45,25 @@ public class ChotCaService {
     private static void kiemTraMa(String ma, String loi) {
         if (ma == null || ma.isBlank()) throw new IllegalArgumentException(loi);
     }
+    /** Gửi yêu cầu mở ca: ca ở trạng thái CHỜ DUYỆT, chưa được bán hàng/chốt ca. */
     public String moCa(String maNV, BigDecimal tienDauCa) {
-    kiemTraMa(maNV, "Chưa có nhân viên đăng nhập.");
-
-    if (tienDauCa == null || tienDauCa.signum() < 0) {
-        throw new IllegalArgumentException(
-                "Tiền đầu ca phải lớn hơn hoặc bằng 0."
-        );
+        kiemTraMa(maNV, "Chưa có nhân viên đăng nhập.");
+        if (tienDauCa == null || tienDauCa.signum() < 0) {
+            throw new IllegalArgumentException("Tiền đầu ca phải lớn hơn hoặc bằng 0.");
+        }
+        try {
+            return caDao.moCa(maNV, tienDauCa);
+        } catch (SQLException e) {
+            throw new IllegalStateException("Không thể mở ca: " + e.getMessage(), e);
+        }
     }
 
-    try {
-        return caDao.moCa(maNV, tienDauCa);
-
-    } catch (SQLException e) {
-        throw new IllegalStateException(
-                "Không thể mở ca: " + e.getMessage(), e
-        );
+    public List<CaLamViecDAO.YeuCauMoCa> layYeuCauMoCaChoDuyet() {
+        return trangThaiCa.layYeuCauMoCaChoDuyet();
     }
-}
+
+    public void duyetMoCa(String maQuanLy, com.titipet.entity.enums.VaiTro vaiTro,
+                          String maCa, boolean dongY, String lyDo) {
+        trangThaiCa.duyetMoCa(maQuanLy, vaiTro, maCa, dongY, lyDo);
+    }
 }
