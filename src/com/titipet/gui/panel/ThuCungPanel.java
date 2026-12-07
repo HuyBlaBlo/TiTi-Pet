@@ -32,7 +32,7 @@ public class ThuCungPanel extends JPanel{
 
     // --- CÁC THÀNH PHẦN GIAO DIỆN CHÍNH ---
     private JTextField txtTimKiem;                 // Ô tìm kiếm nhanh
-    private JComboBox<String> cbLocLoai;           // Bộ lọc: "Tất cả", "Chó", "Mèo"
+    private String locLoai = "Tất cả";             // Bộ lọc loài: "Tất cả", "Chó", "Mèo"
     private JPanel gridContainer;                  // Panel chứa danh sách các thẻ Card
     private JScrollPane scrollPane;                // Cuộn danh sách thẻ
 
@@ -88,31 +88,27 @@ public class ThuCungPanel extends JPanel{
      * Khởi tạo bố cục và các thành phần giao diện
      */
     private static final int SO_THE_MOI_HANG = 4;
+    private static final int CAO_THANH_CONG_CU = 46;
 
     private void initComponents() {
         setLayout(new BorderLayout(0, 16));
         setBackground(COLOR_BG);
         setBorder(new EmptyBorder(24, 28, 24, 28));
 
-        // 1. THANH CÔNG CỤ TRÊN CÙNG (HEADER: TÌM KIẾM, BỘ LỌC, NÚT THÊM MỚI)
+        // 1. THANH CÔNG CỤ: [Ô tìm kiếm (giãn hết chiều ngang)] [Tất cả|Chó|Mèo] [+ Thêm thú cưng]
         JPanel topBar = new JPanel(new BorderLayout(16, 0));
         topBar.setOpaque(false);
 
-        // Khối bên trái: Thanh tìm kiếm + Bộ lọc theo loài
-        JPanel searchFilterGroup = new JPanel(new FlowLayout(FlowLayout.LEFT, 12, 0));
-        searchFilterGroup.setOpaque(false);
-
-        // Ô tìm kiếm nhanh với placeholder và viền bo
+        // Ô tìm kiếm lớn, chữ rõ, live search
         txtTimKiem = new JTextField();
-        txtTimKiem.setPreferredSize(new Dimension(280, 40));
-        txtTimKiem.setFont(new Font("Segoe UI", Font.PLAIN, 13));
+        txtTimKiem.setPreferredSize(new Dimension(0, CAO_THANH_CONG_CU));
+        txtTimKiem.setFont(new Font("Segoe UI", Font.PLAIN, 15));
+        txtTimKiem.setForeground(COLOR_TEXT_MAIN);
         txtTimKiem.putClientProperty("JTextField.placeholderText", "Tìm theo SĐT chủ nuôi, tên chủ nuôi hoặc tên thú cưng...");
         txtTimKiem.setBorder(BorderFactory.createCompoundBorder(
                 BorderFactory.createLineBorder(COLOR_CARD_BORDER, 1),
-                new EmptyBorder(0, 12, 0, 12)
+                new EmptyBorder(0, 14, 0, 14)
         ));
-
-        // Bắt sự kiện gõ phím để Live Search (tìm tức thì không cần nhấn Enter)
         txtTimKiem.getDocument().addDocumentListener(new DocumentListener() {
             @Override
             public void insertUpdate(DocumentEvent e) { taiDuLieuTheThucung(); }
@@ -122,30 +118,55 @@ public class ThuCungPanel extends JPanel{
             public void changedUpdate(DocumentEvent e) { taiDuLieuTheThucung(); }
         });
 
-        // ComboBox lọc nhanh theo loài
-        cbLocLoai = new JComboBox<>(new String[]{"Tất cả loài", "Chó", "Mèo"});
-        cbLocLoai.setPreferredSize(new Dimension(140, 40));
-        cbLocLoai.setFont(new Font("Segoe UI", Font.PLAIN, 13));
-        cbLocLoai.setBackground(Color.WHITE);
-        cbLocLoai.addActionListener(e -> taiDuLieuTheThucung());
+        // Bộ lọc loài dạng nút bấm lớn (thay cho ComboBox nhỏ): Tất cả / Chó / Mèo
+        JPanel nhomLocLoai = new JPanel(new GridLayout(1, 3, 6, 0));
+        nhomLocLoai.setOpaque(false);
+        ButtonGroup nhomNut = new ButtonGroup();
+        for (String ten : new String[]{"Tất cả", "Chó", "Mèo"}) {
+            JToggleButton nut = new JToggleButton(ten);
+            nut.setFont(new Font("Segoe UI", Font.BOLD, 14));
+            nut.setFocusPainted(false);
+            nut.setOpaque(true);
+            nut.setBorder(BorderFactory.createLineBorder(COLOR_CARD_BORDER, 1));
+            nut.setPreferredSize(new Dimension(84, CAO_THANH_CONG_CU));
+            nut.setCursor(new Cursor(Cursor.HAND_CURSOR));
+            nut.addChangeListener(e -> {
+                nut.setBackground(nut.isSelected() ? COLOR_PRIMARY : Color.WHITE);
+                nut.setForeground(nut.isSelected() ? Color.WHITE : COLOR_TEXT_MAIN);
+            });
+            nut.addActionListener(e -> {
+                locLoai = ten;
+                taiDuLieuTheThucung();
+            });
+            nhomNut.add(nut);
+            nhomLocLoai.add(nut);
+            if ("Tất cả".equals(ten)) nut.setSelected(true);
+            nut.setBackground(nut.isSelected() ? COLOR_PRIMARY : Color.WHITE);
+            nut.setForeground(nut.isSelected() ? Color.WHITE : COLOR_TEXT_MAIN);
+        }
 
-        searchFilterGroup.add(txtTimKiem);
-        searchFilterGroup.add(cbLocLoai);
+        // Cụm bên phải: bộ lọc loài + nút thêm (Thợ Spa không có quyền nên ẩn hẳn nút)
+        JPanel cumPhai = new JPanel(new FlowLayout(FlowLayout.RIGHT, 12, 0));
+        cumPhai.setOpaque(false);
+        cumPhai.add(nhomLocLoai);
 
-        // Khối bên phải: Nút "+ Thêm thú cưng"
-        JButton btnThem = new JButton("+ Thêm thú cưng");
-        btnThem.setPreferredSize(new Dimension(160, 40));
-        btnThem.setBackground(COLOR_PRIMARY);
-        btnThem.setForeground(Color.WHITE);
-        btnThem.setFont(new Font("Segoe UI", Font.BOLD, 13));
-        btnThem.setFocusPainted(false);
-        btnThem.setCursor(new Cursor(Cursor.HAND_CURSOR));
-        btnThem.setBorder(BorderFactory.createEmptyBorder());
-        btnThem.addActionListener(e -> moDialogThem());
+        if (coQuyenChinhSua) {
+            JButton btnThem = new JButton("+ Thêm thú cưng");
+            btnThem.setPreferredSize(new Dimension(180, CAO_THANH_CONG_CU));
+            btnThem.setBackground(COLOR_PRIMARY);
+            btnThem.setForeground(Color.WHITE);
+            btnThem.setFont(new Font("Segoe UI", Font.BOLD, 15));
+            btnThem.setFocusPainted(false);
+            btnThem.setCursor(new Cursor(Cursor.HAND_CURSOR));
+            btnThem.setBorder(BorderFactory.createEmptyBorder());
+            btnThem.addActionListener(e -> moDialogThem());
+            cumPhai.add(btnThem);
+        }
 
-        topBar.add(searchFilterGroup, BorderLayout.WEST);
-        topBar.add(btnThem, BorderLayout.EAST);
-        // Header dùng chung nằm trên cùng, thanh tìm kiếm/bộ lọc nằm ngay dưới.
+        topBar.add(txtTimKiem, BorderLayout.CENTER);
+        topBar.add(cumPhai, BorderLayout.EAST);
+
+        // Header dùng chung nằm trên cùng, thanh công cụ nằm ngay dưới.
         JPanel dauTrang = new JPanel();
         dauTrang.setOpaque(false);
         dauTrang.setLayout(new BoxLayout(dauTrang, BoxLayout.Y_AXIS));
@@ -188,22 +209,15 @@ public class ThuCungPanel extends JPanel{
 
         String tuKhoa = txtTimKiem.getText().trim();
 
-        String loaiLoc = (String) cbLocLoai.getSelectedItem();
+        String loaiLoc = locLoai;
 
         // Chưa nhập từ khóa: không truy vấn CSDL, chỉ hiển thị gợi ý tìm kiếm
         if (tuKhoa.isEmpty()) {
-            JPanel hintPanel = new JPanel(new FlowLayout(FlowLayout.CENTER));
-            hintPanel.setOpaque(false);
-            JLabel lblHint = new JLabel("Nhập tên thú cưng hoặc chủ nuôi để tìm kiếm.");
-            lblHint.setFont(new Font("Segoe UI", Font.ITALIC, 14));
-            lblHint.setForeground(COLOR_TEXT_MUTED);
-            hintPanel.add(lblHint);
-            gridContainer.add(hintPanel);
-            gridContainer.revalidate();
-            gridContainer.repaint();
+            hienThongBaoGiua("Nhập tên thú cưng, tên chủ nuôi hoặc số điện thoại để tìm kiếm.");
             return;
         }
 
+        gridContainer.setLayout(new GridLayout(0, SO_THE_MOI_HANG, 18, 18));
         try {
             // Lấy danh sách thú cưng từ CSDL theo từ khóa tìm kiếm
             List<ThuCung> ds = thuCungService.layDanhSachCard(tuKhoa);
@@ -221,13 +235,8 @@ public class ThuCungPanel extends JPanel{
 
             // Nếu không có dữ liệu khớp, hiển thị thông báo rỗng
             if (dem == 0) {
-                JPanel emptyPanel = new JPanel(new FlowLayout(FlowLayout.CENTER));
-                emptyPanel.setOpaque(false);
-                JLabel lblEmpty = new JLabel("Không tìm thấy thú cưng nào phù hợp.");
-                lblEmpty.setFont(new Font("Segoe UI", Font.ITALIC, 14));
-                lblEmpty.setForeground(COLOR_TEXT_MUTED);
-                emptyPanel.add(lblEmpty);
-                gridContainer.add(emptyPanel);
+                hienThongBaoGiua("Không tìm thấy thú cưng nào phù hợp.");
+                return;
             }
 
         } catch (Exception ex) {
@@ -240,87 +249,99 @@ public class ThuCungPanel extends JPanel{
     }
 
     /**
+     * Hiển thị một dòng thông báo căn giữa thay cho lưới thẻ (gợi ý / không có kết quả)
+     */
+    private void hienThongBaoGiua(String noiDung) {
+        gridContainer.removeAll();
+        gridContainer.setLayout(new BorderLayout());
+        JLabel lbl = new JLabel(noiDung, SwingConstants.CENTER);
+        lbl.setFont(new Font("Segoe UI", Font.ITALIC, 16));
+        lbl.setForeground(COLOR_TEXT_MUTED);
+        lbl.setBorder(new EmptyBorder(60, 0, 60, 0));
+        gridContainer.add(lbl, BorderLayout.CENTER);
+        gridContainer.revalidate();
+        gridContainer.repaint();
+    }
+
+    /**
      * Tạo một Card độc lập đại diện cho 1 thú cưng
      * 
      * @param tc Đối tượng ThuCung
      * @return JPanel định dạng RoundedPannel dạng thẻ đẹp mắt
      */
     private JPanel taoTheThuCung(ThuCung tc) {
-        // Thẻ bo góc 14px, nền trắng
         RoundedPannel card = new RoundedPannel(COLOR_CARD_BG, 14);
-        card.setPreferredSize(new Dimension(280, 200));
+        card.setPreferredSize(new Dimension(280, 250));
         card.setLayout(new BorderLayout(0, 10));
-        card.setBorder(new EmptyBorder(14, 16, 14, 16));
-        card.setCursor(new Cursor(Cursor.HAND_CURSOR));
+        card.setBorder(new EmptyBorder(16, 18, 16, 18));
 
-        // --- 1. PHẦN ĐẦU CARD: TÊN PET + TAG LOÀI ---
-        JPanel topCard = new JPanel(new BorderLayout());
+        // --- 1. ĐẦU CARD: TÊN + MÃ (trái), TAG LOÀI (phải) ---
+        JPanel topCard = new JPanel(new BorderLayout(8, 0));
         topCard.setOpaque(false);
 
+        JPanel khoiTen = new JPanel();
+        khoiTen.setLayout(new BoxLayout(khoiTen, BoxLayout.Y_AXIS));
+        khoiTen.setOpaque(false);
+
         JLabel lblTen = new JLabel(tc.getTenThuCung());
-        lblTen.setFont(new Font("Segoe UI", Font.BOLD, 16));
+        lblTen.setFont(new Font("Segoe UI", Font.BOLD, 18));
         lblTen.setForeground(COLOR_TEXT_MAIN);
 
-        // Huy hiệu (Badge/Tag) biểu thị Loài
+        JLabel lblMa = new JLabel(tc.getMaThuCung());
+        lblMa.setFont(new Font("Segoe UI", Font.PLAIN, 12));
+        lblMa.setForeground(COLOR_TEXT_MUTED);
+
+        khoiTen.add(lblTen);
+        khoiTen.add(lblMa);
+
         boolean laCho = (tc.getLoaiThuCung() == LoaiThuCungApDung.CHO);
         JLabel lblTagLoai = new JLabel(laCho ? "Chó" : "Mèo");
-        lblTagLoai.setFont(new Font("Segoe UI", Font.BOLD, 11));
+        lblTagLoai.setFont(new Font("Segoe UI", Font.BOLD, 13));
         lblTagLoai.setOpaque(true);
         lblTagLoai.setBackground(laCho ? COLOR_TAG_CHO : COLOR_TAG_MEO);
         lblTagLoai.setForeground(laCho ? COLOR_TAG_CHO_TEXT : COLOR_TAG_MEO_TEXT);
-        lblTagLoai.setBorder(new EmptyBorder(3, 8, 3, 8));
+        lblTagLoai.setBorder(new EmptyBorder(4, 10, 4, 10));
 
-        topCard.add(lblTen, BorderLayout.WEST);
-        topCard.add(lblTagLoai, BorderLayout.EAST);
+        JPanel tagWrap = new JPanel(new FlowLayout(FlowLayout.RIGHT, 0, 0));
+        tagWrap.setOpaque(false);
+        tagWrap.add(lblTagLoai);
+
+        topCard.add(khoiTen, BorderLayout.CENTER);
+        topCard.add(tagWrap, BorderLayout.EAST);
         card.add(topCard, BorderLayout.NORTH);
 
-        // --- 2. PHẦN THÂN CARD: THÔNG TIN CHI TIẾT ---
-        JPanel bodyCard = new JPanel();
-        bodyCard.setLayout(new BoxLayout(bodyCard, BoxLayout.Y_AXIS));
+        // --- 2. THÂN CARD: CÂN NẶNG, CHỦ NUÔI, SĐT, GHI CHÚ ---
+        JPanel bodyCard = new JPanel(new GridLayout(4, 1, 0, 4));
         bodyCard.setOpaque(false);
 
-        // Mã thú cưng + Cân nặng
         String canNangStr = tc.getCanNang() > 0 ? (tc.getCanNang() + " kg") : "--";
-        bodyCard.add(taoDongThongTin("Mã / Cân nặng:", tc.getMaThuCung() + " - " + canNangStr));
-        bodyCard.add(Box.createVerticalStrut(4));
-
-        // Tên chủ nuôi
-        String tenChu = (tc.getChuNuoi() != null && tc.getChuNuoi().getHoTen() != null) 
+        String tenChu = (tc.getChuNuoi() != null && tc.getChuNuoi().getHoTen() != null)
                         ? tc.getChuNuoi().getHoTen() : "Chưa có";
-        bodyCard.add(taoDongThongTin("Chủ nuôi:", tenChu));
-        bodyCard.add(Box.createVerticalStrut(4));
-
-        // Số điện thoại chủ nuôi
-        String sdt = (tc.getChuNuoi() != null && tc.getChuNuoi().getSoDienThoai() != null) 
+        String sdt = (tc.getChuNuoi() != null && tc.getChuNuoi().getSoDienThoai() != null)
                      ? tc.getChuNuoi().getSoDienThoai() : "--";
-        bodyCard.add(taoDongThongTin("SĐT liên hệ:", sdt));
-        bodyCard.add(Box.createVerticalStrut(4));
-
-        // Ghi chú (nếu có)
         String ghiChu = (tc.getGhiChu() != null && !tc.getGhiChu().isBlank()) ? tc.getGhiChu() : "Không có";
-        if (ghiChu.length() > 28) ghiChu = ghiChu.substring(0, 25) + "..."; // Cắt ngắn nếu quá dài
-        bodyCard.add(taoDongThongTin("Ghi chú:", ghiChu));
+        if (ghiChu.length() > 20) ghiChu = ghiChu.substring(0, 17) + "...";
 
+        bodyCard.add(taoDongThongTin("Cân nặng", canNangStr));
+        bodyCard.add(taoDongThongTin("Chủ nuôi", tenChu));
+        bodyCard.add(taoDongThongTin("SĐT", sdt));
+        bodyCard.add(taoDongThongTin("Ghi chú", ghiChu));
         card.add(bodyCard, BorderLayout.CENTER);
 
-        // --- 3. ĐÁY CARD: NÚT SỬA HỒ SƠ (PHÂN QUYỀN) ---
+        // --- 3. ĐÁY CARD: NÚT SỬA HỒ SƠ TO, TRẢI HẾT CHIỀU NGANG (PHÂN QUYỀN) ---
         if (coQuyenChinhSua) {
-            JPanel bottomCard = new JPanel(new BorderLayout());
-            bottomCard.setOpaque(false);
-
             JButton btnSua = new JButton("Chỉnh sửa hồ sơ");
-            btnSua.setFont(new Font("Segoe UI", Font.PLAIN, 12));
+            btnSua.setPreferredSize(new Dimension(0, 40));
+            btnSua.setFont(new Font("Segoe UI", Font.BOLD, 14));
             btnSua.setForeground(COLOR_PRIMARY);
-            btnSua.setBackground(new Color(241, 245, 249));
-            btnSua.setBorder(BorderFactory.createEmptyBorder(6, 12, 6, 12));
+            btnSua.setBackground(new Color(239, 246, 255));
+            btnSua.setBorder(BorderFactory.createLineBorder(COLOR_PRIMARY, 1));
             btnSua.setFocusPainted(false);
             btnSua.setCursor(new Cursor(Cursor.HAND_CURSOR));
             btnSua.addActionListener(e -> moDialogCapNhat(tc));
+            card.add(btnSua, BorderLayout.SOUTH);
 
-            bottomCard.add(btnSua, BorderLayout.EAST);
-            card.add(bottomCard, BorderLayout.SOUTH);
-
-            // Click đúp vào Card để mở nhanh Dialog sửa
+            // Click đúp vào Card để mở nhanh hộp thoại sửa
             card.addMouseListener(new MouseAdapter() {
                 @Override
                 public void mouseClicked(MouseEvent e) {
@@ -338,15 +359,16 @@ public class ThuCungPanel extends JPanel{
      * Hàm trợ giúp: Tạo một dòng thông tin dạng "Nhãn: Giá trị"
      */
     private JPanel taoDongThongTin(String label, String value) {
-        JPanel row = new JPanel(new BorderLayout(6, 0));
+        JPanel row = new JPanel(new BorderLayout(8, 0));
         row.setOpaque(false);
 
         JLabel lblTieuDe = new JLabel(label);
-        lblTieuDe.setFont(new Font("Segoe UI", Font.PLAIN, 12));
+        lblTieuDe.setPreferredSize(new Dimension(70, 20)); // Nhãn cùng độ rộng để giá trị thẳng hàng
+        lblTieuDe.setFont(new Font("Segoe UI", Font.PLAIN, 13));
         lblTieuDe.setForeground(COLOR_TEXT_MUTED);
 
         JLabel lblGiaTri = new JLabel(value);
-        lblGiaTri.setFont(new Font("Segoe UI", Font.PLAIN, 12));
+        lblGiaTri.setFont(new Font("Segoe UI", Font.BOLD, 14));
         lblGiaTri.setForeground(COLOR_TEXT_MAIN);
 
         row.add(lblTieuDe, BorderLayout.WEST);
