@@ -251,6 +251,7 @@ BEGIN
         maDichVu            VARCHAR(20)       NOT NULL,
         maNVThoSpa          VARCHAR(20)       NULL,
         ghiChu              NVARCHAR(1000)    NULL,
+        soLanDoiLich        INT               NOT NULL CONSTRAINT DF_LichHen_SoLanDoiLich DEFAULT (0),
         CONSTRAINT PK_LichHen PRIMARY KEY (maLichHen),
         CONSTRAINT CK_LichHen_TrangThai CHECK (trangThai IN ('CHO_TIEP_NHAN','DA_TIEP_NHAN','HUY')),
         CONSTRAINT CK_LichHen_ThoiGian CHECK (thoiGianKetThuc IS NULL OR thoiGianKetThuc > thoiGianHen)

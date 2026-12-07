@@ -152,7 +152,56 @@ public class KhachHangDAO {
     }
     
     /**
-     * Thêm mới một khách hàng
+     * Tìm khách hàng theo mã (chính xác), số điện thoại hoặc họ tên (gần đúng).
+     * Trả về tối đa 20 dòng; không tự chọn khách vì nhiều người có thể trùng tên.
+     */
+    public List<KhachHang> timKiemKhachHang(String tuKhoa) throws SQLException {
+        String kw = tuKhoa == null ? "" : tuKhoa.strip();
+        List<KhachHang> list = new ArrayList<>();
+        if (kw.isEmpty()) return list;
+        String sql = """
+            SELECT TOP (20) maKH, hoTen, soDienThoai, hangTV, diemTichLuy
+            FROM dbo.KhachHang
+            WHERE maKH = ? OR soDienThoai LIKE ? OR hoTen LIKE ?
+            ORDER BY CASE WHEN maKH = ? THEN 0 ELSE 1 END, hoTen, maKH
+            """;
+        String pattern = "%" + kw + "%";
+        Connection con = ConnectDB.getConnection();
+        try (PreparedStatement stmt = con.prepareStatement(sql)) {
+            stmt.setString(1, kw);
+            stmt.setString(2, pattern);
+            stmt.setNString(3, pattern);
+            stmt.setString(4, kw);
+            try (ResultSet rs = stmt.executeQuery()) {
+                while (rs.next()) {
+                    String hangStr = rs.getString("hangTV");
+                    list.add(new KhachHang(rs.getString("maKH"), rs.getString("hoTen"),
+                            rs.getString("soDienThoai"),
+                            hangStr != null ? HangTV.valueOf(hangStr) : HangTV.THUONG,
+                            rs.getInt("diemTichLuy")));
+                }
+            }
+        }
+        return list;
+    }
+
+    /** Mã khách hàng kế tiếp theo dạng KH0001, KH0002... (dựa trên phần số lớn nhất hiện có). */
+    public String phatSinhMaKhachHang() throws SQLException {
+        String sql = """
+            SELECT ISNULL(MAX(CAST(SUBSTRING(maKH, 3, 18) AS BIGINT)), 0)
+            FROM dbo.KhachHang
+            WHERE maKH LIKE 'KH[0-9]%' AND maKH NOT LIKE 'KH%[^0-9]%'
+            """;
+        Connection con = ConnectDB.getConnection();
+        try (PreparedStatement stmt = con.prepareStatement(sql);
+             ResultSet rs = stmt.executeQuery()) {
+            long max = rs.next() ? rs.getLong(1) : 0;
+            return String.format("KH%04d", max + 1);
+        }
+    }
+
+    /**
+     * Thêm mới một khách hàng. Số điện thoại trống được lưu NULL (không dùng chuỗi rỗng).
      */
     public boolean insertKhachHang(KhachHang kh) throws SQLException {
         String sql = "INSERT INTO dbo.KhachHang (maKH, hoTen, soDienThoai, hangTV, diemTichLuy) " +
@@ -160,8 +209,8 @@ public class KhachHangDAO {
         Connection con = ConnectDB.getConnection();
         try (PreparedStatement stmt = con.prepareStatement(sql)) {
             stmt.setString(1, kh.getMaKH());
-            stmt.setString(2, kh.getHoTen());
-            stmt.setString(3, kh.getSoDienThoai());
+            stmt.setNString(2, kh.getHoTen());
+            setSoDienThoai(stmt, 3, kh.getSoDienThoai());
             // Lưu chuỗi tên của Enum vào cột VARCHAR(12)
             stmt.setString(4, kh.getHangTV() != null ? kh.getHangTV().name() : HangTV.THUONG.name());
             stmt.setInt(5, kh.getDiemTichLuy());
@@ -177,13 +226,18 @@ public class KhachHangDAO {
                      "WHERE maKH = ?";
         Connection con = ConnectDB.getConnection();
         try (PreparedStatement stmt = con.prepareStatement(sql)) {
-            stmt.setString(1, kh.getHoTen());
-            stmt.setString(2, kh.getSoDienThoai());
+            stmt.setNString(1, kh.getHoTen());
+            setSoDienThoai(stmt, 2, kh.getSoDienThoai());
             stmt.setString(3, kh.getHangTV() != null ? kh.getHangTV().name() : HangTV.THUONG.name());
             stmt.setInt(4, kh.getDiemTichLuy());
             stmt.setString(5, kh.getMaKH());
             return stmt.executeUpdate() > 0;
         }
+    }
+
+    private static void setSoDienThoai(PreparedStatement stmt, int index, String sdt) throws SQLException {
+        if (sdt == null || sdt.isBlank()) stmt.setNull(index, java.sql.Types.VARCHAR);
+        else stmt.setString(index, sdt.strip());
     }
     
     /**

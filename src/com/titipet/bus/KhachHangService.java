@@ -59,31 +59,82 @@ public class KhachHangService {
     }
     
     /**
-     * Thêm mới một khách hàng với kiểm tra ràng buộc đầy đủ
+     * Tìm khách theo mã, số điện thoại hoặc họ tên. Trả về danh sách để nhân viên tự chọn,
+     * không tự lấy kết quả đầu tiên.
+     */
+    public List<KhachHang> timKiemKhachHang(String tuKhoa) throws Exception {
+        if (tuKhoa == null || tuKhoa.trim().isEmpty()) {
+            throw new IllegalArgumentException("Vui lòng nhập mã, số điện thoại hoặc họ tên khách hàng.");
+        }
+        try {
+            return khachHangDAO.timKiemKhachHang(tuKhoa);
+        } catch (SQLException e) {
+            throw new Exception("Lỗi khi tìm kiếm khách hàng: " + e.getMessage());
+        }
+    }
+
+    /**
+     * Thêm mới một khách hàng. Họ tên bắt buộc; số điện thoại không bắt buộc nhưng nếu có
+     * thì phải đúng định dạng và không trùng. Mã khách hàng được sinh tự động nếu chưa có.
      */
     public void themKhachHang(KhachHang kh) throws Exception {
         validateThongTinKhachHang(kh);
+        kh.setHoTen(kh.getHoTen().trim());
+        kh.setSoDienThoai(chuanHoaSdtTuyChon(kh.getSoDienThoai()));
 
         try {
-            // Kiểm tra số điện thoại duy nhất theo CSDL
-            KhachHang daTonTai = khachHangDAO.findByIdOrPhone(kh.getSoDienThoai());
-            if (daTonTai != null) {
-                throw new Exception("Số điện thoại này đã được đăng ký bởi khách hàng: " + daTonTai.getHoTen());
+            // Chỉ kiểm tra trùng khi có số điện thoại; nhiều khách không SĐT là hợp lệ.
+            if (kh.getSoDienThoai() != null) {
+                KhachHang daTonTai = khachHangDAO.findByIdOrPhone(kh.getSoDienThoai());
+                if (daTonTai != null) {
+                    throw new Exception("Số điện thoại này đã được đăng ký bởi khách hàng: "
+                            + daTonTai.getHoTen() + " (" + daTonTai.getMaKH()
+                            + "). Vui lòng tìm và chọn hồ sơ hiện có.");
+                }
             }
-
             if (kh.getHangTV() == null) {
                 kh.setHangTV(HangTV.THUONG);
             }
 
-            boolean kq = khachHangDAO.insertKhachHang(kh);
-            if (!kq) {
-                throw new Exception("Thêm khách hàng thất bại! Vui lòng kiểm tra lại kết nối.");
+            boolean tuSinhMa = kh.getMaKH() == null || kh.getMaKH().isBlank();
+            for (int lan = 1; ; lan++) {
+                if (tuSinhMa) kh.setMaKH(khachHangDAO.phatSinhMaKhachHang());
+                try {
+                    if (!khachHangDAO.insertKhachHang(kh)) {
+                        throw new Exception("Thêm khách hàng thất bại! Vui lòng kiểm tra lại kết nối.");
+                    }
+                    return;
+                } catch (SQLException e) {
+                    // 2627/2601: trùng khóa. Mã tự sinh bị người khác lấy trước thì thử lại.
+                    if (tuSinhMa && lan < 3 && (e.getErrorCode() == 2627 || e.getErrorCode() == 2601)
+                            && !e.getMessage().contains("UQ_KhachHang_SDT")
+                            && !e.getMessage().contains("UX_KhachHang_SDT")) {
+                        continue;
+                    }
+                    throw e;
+                }
             }
         } catch (SQLException e) {
-            throw new Exception("Lỗi CSDL khi lưu khách hàng: " + e.getMessage());
+            throw new Exception(dichLoiCsdl(e));
         }
     }
-    
+
+    /** Đổi lỗi SQL Server thành thông báo nghiệp vụ dễ hiểu. */
+    private static String dichLoiCsdl(SQLException e) {
+        String msg = e.getMessage() == null ? "" : e.getMessage();
+        if (e.getErrorCode() == 515 && msg.contains("soDienThoai"))
+            return "CSDL chưa cho phép khách hàng không có số điện thoại. "
+                    + "Vui lòng chạy script database/patch_spa_booking_flow_20261207.sql.";
+        if (e.getErrorCode() == 2627 || e.getErrorCode() == 2601)
+            return "Số điện thoại hoặc mã khách hàng đã tồn tại. Vui lòng tìm và chọn hồ sơ hiện có.";
+        return "Lỗi CSDL khi lưu khách hàng: " + msg;
+    }
+
+    /** Chuỗi trống -> null; có giá trị thì cắt khoảng trắng. */
+    private static String chuanHoaSdtTuyChon(String sdt) {
+        return (sdt == null || sdt.isBlank()) ? null : sdt.strip();
+    }
+
     /**
      * Cập nhật thông tin khách hàng
      */
@@ -92,6 +143,8 @@ public class KhachHangService {
             throw new Exception("Mã khách hàng không được để trống khi thực hiện cập nhật!");
         }
         validateThongTinKhachHang(kh);
+        kh.setHoTen(kh.getHoTen().trim());
+        kh.setSoDienThoai(chuanHoaSdtTuyChon(kh.getSoDienThoai()));
 
         try {
             boolean kq = khachHangDAO.updateKhachHang(kh);
@@ -99,7 +152,7 @@ public class KhachHangService {
                 throw new Exception("Cập nhật thông tin thất bại! Không tìm thấy mã khách hàng.");
             }
         } catch (SQLException e) {
-            throw new Exception("Lỗi CSDL khi cập nhật khách hàng: " + e.getMessage());
+            throw new Exception(dichLoiCsdl(e));
         }
     }
     
@@ -161,17 +214,13 @@ public class KhachHangService {
         }
     }
     
-    /**
-     * Kiểm tra tính hợp lệ dữ liệu
-     */
+    /** Họ tên bắt buộc. Số điện thoại không bắt buộc; nếu nhập thì phải đủ 10 số, bắt đầu bằng 0. */
     private void validateThongTinKhachHang(KhachHang kh) throws Exception {
-        if (kh.getHoTen() == null || kh.getHoTen().trim().isEmpty()) {
+        if (kh == null || kh.getHoTen() == null || kh.getHoTen().trim().isEmpty()) {
             throw new Exception("Họ và tên khách hàng không được để trống!");
         }
-        if (kh.getSoDienThoai() == null || kh.getSoDienThoai().trim().isEmpty()) {
-            throw new Exception("Số điện thoại không được để trống!");
-        }
-        if (!kh.getSoDienThoai().matches("^0[0-9]{9}$")) {
+        String sdt = chuanHoaSdtTuyChon(kh.getSoDienThoai());
+        if (sdt != null && !sdt.matches("^0[0-9]{9}$")) {
             throw new Exception("Số điện thoại không đúng định dạng (phải gồm 10 chữ số và bắt đầu bằng số 0)!");
         }
     }

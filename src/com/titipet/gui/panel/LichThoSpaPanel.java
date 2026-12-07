@@ -471,7 +471,44 @@ public class LichThoSpaPanel extends JPanel {
             p.add(Box.createVerticalStrut(7));
             p.add(thaoTac);
         }
+        // Từ chối chỉ khi chưa bắt đầu làm; sẽ hủy lịch và hóa đơn nếu không còn dịch vụ nào.
+        if ("CHO_LAM".equals(trangThai) && maThoDangNhap != null
+                && maThoDangNhap.equals(row[12])) {
+            JButton tuChoi = new JButton("Từ chối dịch vụ");
+            tuChoi.addActionListener(e -> tuChoiDichVu(((Number) row[11]).longValue(), tuChoi));
+            p.add(Box.createVerticalStrut(5));
+            p.add(tuChoi);
+        }
         return p;
+    }
+
+    private void tuChoiDichVu(long maChiTiet, JButton nguon) {
+        String lyDo = JOptionPane.showInputDialog(this, "Nhập lý do từ chối dịch vụ:",
+                "Từ chối dịch vụ", JOptionPane.WARNING_MESSAGE);
+        if (lyDo == null) return;
+        if (lyDo.isBlank()) {
+            JOptionPane.showMessageDialog(this, "Vui lòng nhập lý do từ chối.");
+            return;
+        }
+        if (JOptionPane.showConfirmDialog(this,
+                "Từ chối dịch vụ này? Lịch hẹn sẽ bị hủy nếu không còn dịch vụ nào khác.",
+                "Xác nhận", JOptionPane.YES_NO_OPTION) != JOptionPane.YES_OPTION) return;
+        try {
+            LichThoSpaDAO.KetQuaTuChoi kq = dao.tuChoiDichVu(maChiTiet, maThoDangNhap, lyDo);
+            switch (kq) {
+                case KHONG_THANH_CONG -> throw new IllegalStateException("Ca đã thay đổi, hãy tải lại.");
+                case DA_HUY_HOA_DON -> JOptionPane.showMessageDialog(this,
+                        "Đã hủy hóa đơn Spa. Thu ngân cần hoàn tiền cho khách ngoài hệ thống.");
+                case CAN_HOAN_TIEN_THU_CONG -> JOptionPane.showMessageDialog(this,
+                        "Đã từ chối dịch vụ. Hóa đơn còn mục khác nên cần quản lý hoàn tiền phần dịch vụ này thủ công.");
+            }
+            java.awt.Window dialog = SwingUtilities.getWindowAncestor(nguon);
+            if (dialog instanceof JDialog) dialog.dispose();
+            taiDuLieu();
+        } catch (Exception ex) {
+            JOptionPane.showMessageDialog(this, ex.getMessage(),
+                    "Không từ chối được dịch vụ", JOptionPane.ERROR_MESSAGE);
+        }
     }
 
     private void hienThiRong(JPanel panel) {

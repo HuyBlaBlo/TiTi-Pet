@@ -43,6 +43,16 @@ public class ThuCungService {
         }
     }
 
+    /** Thú cưng của một khách hàng, dùng cho màn hình đặt lịch / tiếp nhận. */
+    public List<ThuCung> layTheoKhachHang(String maKH) throws Exception {
+        if (maKH == null || maKH.isBlank()) return List.of();
+        return thuCungDAO.layTheoKhachHang(maKH);
+    }
+
+    public boolean thuocKhachHang(String maThuCung, String maKH) throws Exception {
+        return thuCungDAO.thuocKhachHang(maThuCung, maKH);
+    }
+
     public String sinhMaMoi() throws Exception {
         return thuCungDAO.phatSinhMaThuCungTuDong();
     }
@@ -54,8 +64,9 @@ public class ThuCungService {
         if (tc.getTenThuCung() == null || tc.getTenThuCung().isBlank()) {
             throw new IllegalArgumentException("Vui lòng nhập tên thú cưng!");
         }
-        if (tc.getCanNang() <= 0) {
-            throw new IllegalArgumentException("Cân nặng phải lớn hơn 0 kg!");
+        // canNang == 0: chưa biết cân nặng (lưu NULL). Đã nhập thì phải lớn hơn 0.
+        if (tc.getCanNang() < 0 || Double.isNaN(tc.getCanNang())) {
+            throw new IllegalArgumentException("Cân nặng phải lớn hơn 0 kg (hoặc để trống nếu chưa biết)!");
         }
         if (tc.getChuNuoi() == null || tc.getChuNuoi().getMaKH() == null || tc.getChuNuoi().getMaKH().isBlank()) {
             throw new IllegalArgumentException("Vui lòng chọn chủ nuôi!");
