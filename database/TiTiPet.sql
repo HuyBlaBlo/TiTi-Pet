@@ -151,12 +151,23 @@ BEGIN
         tienDauCa           DECIMAL(18,2)     NOT NULL CONSTRAINT DF_CaLamViec_Tien DEFAULT (0),
         trangThai           VARCHAR(20)       NOT NULL CONSTRAINT DF_CaLamViec_TrangThai DEFAULT ('DANG_MO'),
         ghiChu              NVARCHAR(1000)    NULL,
+        -- Quan ly duyet yeu cau mo ca: CHO_DUYET_MO -> DANG_MO (duyet) | TU_CHOI_MO (tu choi)
+        maNVDuyetMo         VARCHAR(20)       NULL,
+        thoiGianDuyetMo     DATETIME2(0)      NULL,
+        lyDoTuChoiMo        NVARCHAR(500)     NULL,
         CONSTRAINT PK_CaLamViec PRIMARY KEY (maCa),
         CONSTRAINT CK_CaLamViec_ThoiGian CHECK (thoiGianKetThuc IS NULL OR thoiGianKetThuc > thoiGianBatDau),
         CONSTRAINT CK_CaLamViec_Tien CHECK (tienDauCa >= 0),
-        CONSTRAINT CK_CaLamViec_TrangThai CHECK (trangThai IN ('DANG_MO','CHO_XAC_NHAN','DA_CHOT'))
+        CONSTRAINT CK_CaLamViec_TrangThai CHECK (trangThai IN ('CHO_DUYET_MO','TU_CHOI_MO','DANG_MO','CHO_XAC_NHAN','DA_CHOT')),
+        -- Nguoi duyet phai khac nguoi mo ca (chan tu duyet o tang CSDL)
+        CONSTRAINT CK_CaLamViec_KhongTuDuyet CHECK (maNVDuyetMo IS NULL OR maNVDuyetMo <> maNV)
     );
 END;
+GO
+-- Moi nhan vien toi da 1 ca chua ket thuc (cho duyet / dang mo / cho xac nhan ket ca).
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name=N'UX_CaLamViec_MotCaChuaKetThuc' AND object_id=OBJECT_ID(N'dbo.CaLamViec'))
+    CREATE UNIQUE INDEX UX_CaLamViec_MotCaChuaKetThuc ON dbo.CaLamViec(maNV)
+        WHERE trangThai IN ('CHO_DUYET_MO','DANG_MO','CHO_XAC_NHAN');
 GO
 
 -- 06 / ThuCung
@@ -474,6 +485,9 @@ GO
 -- 01 Child -> Parent
 IF NOT EXISTS (SELECT 1 FROM sys.foreign_keys WHERE name=N'FK_CaLamViec_NhanVien' AND parent_object_id=OBJECT_ID(N'dbo.CaLamViec'))
     ALTER TABLE dbo.CaLamViec WITH CHECK ADD CONSTRAINT FK_CaLamViec_NhanVien FOREIGN KEY (maNV) REFERENCES dbo.NhanVien(maNV);
+GO
+IF NOT EXISTS (SELECT 1 FROM sys.foreign_keys WHERE name=N'FK_CaLamViec_NguoiDuyetMo' AND parent_object_id=OBJECT_ID(N'dbo.CaLamViec'))
+    ALTER TABLE dbo.CaLamViec WITH CHECK ADD CONSTRAINT FK_CaLamViec_NguoiDuyetMo FOREIGN KEY (maNVDuyetMo) REFERENCES dbo.NhanVien(maNV);
 GO
 IF NOT EXISTS (SELECT 1 FROM sys.foreign_keys WHERE name=N'FK_ThuCung_KhachHang' AND parent_object_id=OBJECT_ID(N'dbo.ThuCung'))
     ALTER TABLE dbo.ThuCung WITH CHECK ADD CONSTRAINT FK_ThuCung_KhachHang FOREIGN KEY (maKH) REFERENCES dbo.KhachHang(maKH);

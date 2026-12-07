@@ -8,6 +8,7 @@ import java.util.List;
 public class BanHangThanhToanService {
 
     private final BanHangGiaoDichDAO dao;
+    private final TrangThaiCaService trangThaiCa = new TrangThaiCaService();
 
     public BanHangThanhToanService() {
         this.dao = new BanHangGiaoDichDAO();
@@ -54,6 +55,8 @@ public class BanHangThanhToanService {
             int diemSuDung, List<BanHangService.DongGioHang> gioHang,
             List<BanHangService.DongSpa> gioSpa, BigDecimal tienKhachDua,
             String maKhuyenMai, TiepNhanSpaContext tiepNhan) {
+
+        trangThaiCa.yeuCauCaDangMo(maNV); // chặn khi ca chưa được quản lý duyệt
 
         if (tiepNhan != null) {
             new TiepNhanService().xacNhanDuLieu(tiepNhan);

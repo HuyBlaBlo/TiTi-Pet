@@ -341,15 +341,26 @@ public class MainFrame extends JFrame {
         NhanVien nv = authService.getNhanVienDangNhap().orElse(null);
         if (nv == null) return;
         dangTaiCa = true;
-        new SwingWorker<Boolean, Void>() {
-            @Override protected Boolean doInBackground() throws Exception {
-                return trangThaiCaService.daMoCa(nv);
+        new SwingWorker<Object[], Void>() {
+            @Override protected Object[] doInBackground() throws Exception {
+                boolean mo = trangThaiCaService.daMoCa(nv);
+                // Thu ngân chưa có ca được duyệt: lấy lý do để chặn các màn hình cần ca.
+                String chan = nv.getVaiTro() == VaiTro.THU_NGAN && !mo
+                        ? trangThaiCaService.lyDoChanCa(nv.getMaNV()).orElse(null) : null;
+                return new Object[] {mo, chan};
             }
             @Override protected void done() {
                 dangTaiCa = false;
                 try {
-                    caDangMo = get();
+                    Object[] kq = get();
+                    caDangMo = (Boolean) kq[0];
                     capNhatTatCaTieuDe();
+                    String chan = (String) kq[1];
+                    if (chan != null && (BAN_HANG.equals(manHinhHienTai) || DOI_TRA.equals(manHinhHienTai))) {
+                        JOptionPane.showMessageDialog(MainFrame.this, chan,
+                                "Chưa thể thao tác", JOptionPane.WARNING_MESSAGE);
+                        hienThiManHinh(CHOT_CA);
+                    }
                 } catch (Exception ignored) {
                     // UI giu trang thai cu; Trang chu/Chot ca se hien loi truy van rieng.
                 }
