@@ -81,7 +81,7 @@ public final class HoaDonPanel extends JPanel {
         JPanel header = trong(new BorderLayout(12, 0));
         JPanel captions = trong(new GridLayout(2, 1, 0, 4));
         captions.add(chu("Danh sách hóa đơn", 16, NAVY, true));
-        captions.add(chu("Chỉ hiển thị 5 hóa đơn mới nhất của ca đang mở; lọc theo trạng thái, kênh và thanh toán", 11, MUTED, false));
+        captions.add(chu("Chỉ hiển thị 20 hóa đơn mới nhất; lọc theo trạng thái, kênh và thanh toán", 11, MUTED, false));
         header.add(captions, BorderLayout.CENTER);
         JButton csv = nut("Xuất CSV", WHITE, NAVY);
         csv.addActionListener(e -> xuatCsv());
@@ -194,10 +194,10 @@ public final class HoaDonPanel extends JPanel {
         final String payment = switch (locThanhToan.getSelectedIndex()) {
             case 1 -> "TIEN_MAT"; case 2 -> "CHUYEN_KHOAN"; case 3 -> "QUA_SAN"; default -> "";
         };
-        trangThai.setText("Đang truy vấn hóa đơn trong ca mở...");
+        trangThai.setText("Đang truy vấn hóa đơn...");
         new SwingWorker<List<HoaDonTomTat>, Void>() {
             @Override protected List<HoaDonTomTat> doInBackground() throws Exception {
-                return service.tim5TrongCa(keyword, filter, channel, payment);
+                return service.timGanNhat(keyword, filter, channel, payment);
             }
             @Override protected void done() {
                 if (phien != phienTai) return;
@@ -215,9 +215,9 @@ public final class HoaDonPanel extends JPanel {
                         });
                     }
                     hienThiBang();
-                    tongSo.setText(duLieu.size() + " hóa đơn (5 mới nhất của ca đang mở)");
+                    tongSo.setText(duLieu.size() + " hóa đơn (tối đa " + HoaDonService.SO_HOA_DON_HIEN_THI + " mới nhất)");
                     trangThai.setText(duLieu.isEmpty()
-                            ? "Ca hiện tại chưa có hóa đơn phù hợp (hoặc chưa mở ca)." : "Đã cập nhật từ SQL Server.");
+                            ? "Chưa có hóa đơn phù hợp." : "Đã cập nhật từ SQL Server.");
                 } catch (InterruptedException err) {
                     Thread.currentThread().interrupt();
                 } catch (ExecutionException err) {

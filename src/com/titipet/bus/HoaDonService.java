@@ -21,6 +21,8 @@ import java.util.Locale;
 /** Nghiệp vụ đọc, tìm kiếm, xuất CSV và in hóa đơn; chỉ đọc dữ liệu đã lưu. */
 public final class HoaDonService {
     private static final int GIOI_HAN = 200;
+    /** Số hóa đơn mới nhất hiển thị trên màn hình Hóa đơn, tránh nghẽn dữ liệu. */
+    public static final int SO_HOA_DON_HIEN_THI = 20;
     private static final DateTimeFormatter NGAY = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
     private static final NumberFormat TIENTE = NumberFormat.getNumberInstance(Locale.forLanguageTag("vi-VN"));
 
@@ -54,8 +56,8 @@ public final class HoaDonService {
         return dao.timHoaDon(key, status, GIOI_HAN);
     }
 
-    /** Xem 5 giao dich moi nhat trong ca dang mo, giu quyen theo ma nhan vien. */
-    public List<HoaDonTomTat> tim5TrongCa(String tuKhoa, String trangThai,
+    /** Xem 20 hoa don moi nhat, giu quyen theo ma nhan vien. */
+    public List<HoaDonTomTat> timGanNhat(String tuKhoa, String trangThai,
                                           String nguonDon, String phuongThuc) throws SQLException {
         kiemTraQuyen();
         if (tuKhoa != null && tuKhoa.length() > 120)
@@ -69,8 +71,8 @@ public final class HoaDonService {
         if (!List.of("", "TIEN_MAT", "CHUYEN_KHOAN", "QUA_SAN")
                 .contains(phuongThuc == null ? "" : phuongThuc))
             throw new IllegalArgumentException("Hình thức thanh toán không hợp lệ.");
-        return dao.tim5HoaDonTrongCa(nguoiDangNhap.getMaNV(),
-            nguoiDangNhap.getVaiTro() == VaiTro.QUAN_LY,
+        return dao.timHoaDonGanNhat(nguoiDangNhap.getMaNV(),
+            nguoiDangNhap.getVaiTro() == VaiTro.QUAN_LY, SO_HOA_DON_HIEN_THI,
             tuKhoa, trangThai, nguonDon, phuongThuc);
     }
 
