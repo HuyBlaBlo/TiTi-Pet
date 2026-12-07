@@ -73,24 +73,34 @@ public class KhachHangDAO {
      * Trả về List<Object[]> đại diện cho từng dòng của DefaultTableModel.
      */
     public List<Object[]> getDanhSachHienThiBang(String keyword) throws SQLException {
+        return getDanhSachHienThiBang(keyword, 0);
+    }
+
+    /**
+     * Như trên nhưng giới hạn số dòng trả về (gioiHan <= 0 nghĩa là lấy toàn bộ).
+     */
+    public List<Object[]> getDanhSachHienThiBang(String keyword, int gioiHan) throws SQLException {
         List<Object[]> list = new ArrayList<>();
+        int top = gioiHan > 0 ? gioiHan : Integer.MAX_VALUE;
         
         // Truy vấn kết hợp: bảng KhachHang + ThuCung + HoaDon đã thanh toán
-        String sql = "SELECT kh.maKH, kh.hoTen, kh.soDienThoai, kh.hangTV, kh.diemTichLuy, " +
+        String sql = "SELECT TOP (?) kh.maKH, kh.hoTen, kh.soDienThoai, kh.hangTV, kh.diemTichLuy, " +
                      "       ISNULL(STUFF((SELECT ', ' + tc.tenThuCung FROM dbo.ThuCung tc WHERE tc.maKH = kh.maKH FOR XML PATH('')), 1, 2, ''), N'Chưa có') AS dsThuCung, " +
                      "       ISNULL(SUM(CASE WHEN hd.trangThai = 'DA_THANH_TOAN' THEN hd.tienPhaiThu ELSE 0 END), 0) AS tongChiTieu " +
                      "FROM dbo.KhachHang kh " +
                      "LEFT JOIN dbo.HoaDon hd ON kh.maKH = hd.maKH " +
                      "WHERE (? IS NULL OR ? = '' OR kh.hoTen LIKE ? OR kh.soDienThoai LIKE ?) " +
-                     "GROUP BY kh.maKH, kh.hoTen, kh.soDienThoai, kh.hangTV, kh.diemTichLuy";
+                     "GROUP BY kh.maKH, kh.hoTen, kh.soDienThoai, kh.hangTV, kh.diemTichLuy " +
+                     "ORDER BY kh.maKH DESC";
 
         Connection con = ConnectDB.getConnection();
         try (PreparedStatement stmt = con.prepareStatement(sql)) {
             String pattern = (keyword != null && !keyword.trim().isEmpty()) ? "%" + keyword.trim() + "%" : "";
-            stmt.setString(1, keyword);
+            stmt.setInt(1, top);
             stmt.setString(2, keyword);
-            stmt.setString(3, pattern);
+            stmt.setString(3, keyword);
             stmt.setString(4, pattern);
+            stmt.setString(5, pattern);
 
             try (ResultSet rs = stmt.executeQuery()) {
                 while (rs.next()) {

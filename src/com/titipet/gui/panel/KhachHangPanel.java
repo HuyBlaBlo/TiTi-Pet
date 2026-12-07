@@ -65,6 +65,9 @@ public class KhachHangPanel extends JPanel{
     private static final Color COLOR_BORDER = new Color(226, 232, 240);         // Màu đường viền khung input, bảng
     private static final Color COLOR_FB_SEARCH_BG = new Color(240, 242, 245); // Nền xám nhạt
     
+    // Số khách hàng tối đa hiển thị trên bảng
+    private static final int GIOI_HAN_HIEN_THI = 20;
+
     // Định dạng số tiền (Ví dụ: 2,400,000 đ)
     private final DecimalFormat dfTien = new DecimalFormat("#,##0 đ");
 
@@ -487,11 +490,10 @@ public class KhachHangPanel extends JPanel{
         // Xóa trắng bảng cũ trước khi nạp lại
         tableModel.setRowCount(0);
 
-        String phone = keyword == null ? "" : keyword.strip();
-        if (!phone.matches("[0-9]{6,15}")) return;
+        String tuKhoa = keyword == null ? "" : keyword.strip();
         try {
-            // Lấy danh sách dòng dữ liệu theo từ khóa tìm kiếm trực tiếp từ KhachHangService
-            List<Object[]> rows = khachHangService.layDanhSachHienThiBang(phone);
+            // Lấy tối đa GIOI_HAN_HIEN_THI dòng theo từ khóa (rỗng = danh sách mặc định)
+            List<Object[]> rows = khachHangService.layDanhSachHienThiBang(tuKhoa, GIOI_HAN_HIEN_THI);
 
             for (Object[] r : rows) {
                 HangTV hang = (HangTV) r[3];
