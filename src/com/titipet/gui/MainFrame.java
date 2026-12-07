@@ -289,6 +289,9 @@ public class MainFrame extends JFrame {
         // Một số màn hình không cần nút hướng dẫn; các màn khác giữ nguyên.
         topBar.setHienHuongDan(!MAN_HINH_AN_HUONG_DAN.contains(maManHinh));
         cardLayout.show(contentPanel, panels.containsKey(maManHinh) ? maManHinh : PANEL_TRONG);
+        if (CHOT_CA.equals(maManHinh) && panels.get(CHOT_CA) instanceof ChotCaPanel chotCa) {
+            chotCa.taiDuLieu();
+        }
         if (HOA_DON.equals(maManHinh)) {
             ((HoaDonPanel) panels.get(HOA_DON)).taiDuLieu();
         }

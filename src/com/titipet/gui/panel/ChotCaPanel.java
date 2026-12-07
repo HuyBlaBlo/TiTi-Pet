@@ -122,6 +122,7 @@ public class ChotCaPanel extends JPanel {
     // Quan ly duyet yeu cau mo ca
     private final DefaultListModel<YeuCauMoCa> dsMoCa = new DefaultListModel<>();
     private final JList<YeuCauMoCa> danhSachMoCa = new JList<>(dsMoCa);
+    private final JTabbedPane tabQuanLy = new JTabbedPane();
     private final JButton duyetMoCa = primary("Duyệt mở ca");
     private final JButton tuChoiMoCa = secondary("Từ chối mở ca");
 
@@ -525,10 +526,22 @@ fields.add(labelAndValue("Mã ca đang làm", maCaLabel));
         );
 
         danhSachMoCa.setFont(BODY);
-        danhSachMoCa.setFixedCellHeight(30);
+        danhSachMoCa.setFixedCellHeight(50);
+        danhSachMoCa.setCellRenderer((list, y, index, selected, focus) -> {
+            JPanel line = new JPanel(new BorderLayout(8, 2));
+            line.setOpaque(true);
+            line.setBackground(selected ? PALE_BLUE : WHITE);
+            line.setBorder(new EmptyBorder(6, 12, 6, 12));
+            line.add(text(y.maCa() + " • " + y.tenNV() + " (" + y.maNV() + ")",
+                    13, NAVY, Font.BOLD), BorderLayout.NORTH);
+            line.add(text("Tiền đầu ca: " + tien(y.tienDauCa()) + " | Gửi lúc "
+                    + y.thoiGianYeuCau().format(DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm")),
+                    11, MUTED, Font.PLAIN), BorderLayout.SOUTH);
+            return line;
+        });
         JScrollPane moCaScroll = new JScrollPane(danhSachMoCa);
         moCaScroll.setBorder(BorderFactory.createLineBorder(LINE));
-        moCaScroll.setPreferredSize(new Dimension(300, 120));
+        moCaScroll.setPreferredSize(new Dimension(300, 260));
 
         JPanel moCaBody = vertical(8);
         moCaBody.add(moCaScroll);
@@ -542,9 +555,19 @@ fields.add(labelAndValue("Mã ca đang làm", maCaLabel));
         right.setOpaque(false);
 
         right.add(detail, BorderLayout.NORTH);
-        right.add(history, BorderLayout.CENTER);
 
-        return columns(left, right);
+        // Hai nghiep vu duyet tach thanh 2 tab de Quan ly khong bo sot yeu cau mo ca.
+        JPanel tabMoCa = new JPanel(new BorderLayout());
+        tabMoCa.setOpaque(false);
+        tabMoCa.add(history, BorderLayout.CENTER);
+        tabQuanLy.addTab("Phiếu kết ca chờ duyệt", columns(left, right));
+        tabQuanLy.addTab("Yêu cầu mở ca chờ duyệt (0)", tabMoCa);
+        tabQuanLy.setFont(BODY);
+
+        JPanel root = new JPanel(new BorderLayout());
+        root.setOpaque(false);
+        root.add(tabQuanLy, BorderLayout.CENTER);
+        return root;
     }
     // =====================================================
 // MO CA LAM VIEC
@@ -701,6 +724,16 @@ private void moCa() {
         );
     }
 
+    /** Nạp lại dữ liệu khi mở màn hình (vd. ca vừa được Quản lý duyệt). */
+    public void taiDuLieu() {
+        if (vaiTro == VaiTro.THU_NGAN) {
+            taiCa();
+        } else if (vaiTro == VaiTro.QUAN_LY) {
+            taiDanhSach();
+            taiDanhSachMoCa();
+        }
+    }
+
     // =====================================================
     // QUAN LY DUYET / TU CHOI MO CA
     // =====================================================
@@ -711,6 +744,12 @@ private void moCa() {
                 ds -> {
                     dsMoCa.clear();
                     for (YeuCauMoCa y : ds) dsMoCa.addElement(y);
+                    tabQuanLy.setTitleAt(1, "Yêu cầu mở ca chờ duyệt (" + ds.size() + ")");
+                    // Co yeu cau mo ca moi thi dua Quan ly sang tab do ngay.
+                    if (!ds.isEmpty() && tabQuanLy.getSelectedIndex() == 0
+                            && danhSach.isEmpty()) {
+                        tabQuanLy.setSelectedIndex(1);
+                    }
                 }
         );
     }
