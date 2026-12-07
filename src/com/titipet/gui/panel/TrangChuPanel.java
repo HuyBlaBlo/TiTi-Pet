@@ -126,7 +126,7 @@ public class TrangChuPanel extends JPanel {
             // Thợ Spa không gắn với ca mở/chốt: giữ nhãn cũ "Lịch được phân công".
             p.setHienThiCa(false);
             JLabel lich = label("Lịch được phân công", 12, MUTED, true);
-            lich.setIcon(iconTheoAnh("✂.png", 17).getIcon());
+            lich.setIcon(iconTheoAnh("scissors.png", 17).getIcon());
             lich.setIconTextGap(6);
             p.themBenPhai(lich);
         }
@@ -150,7 +150,7 @@ public class TrangChuPanel extends JPanel {
             chu.add(label("trên một hệ thống thống nhất.",
                     12, new Color(221, 235, 255), false));
             JButton moCa = nut("Bắt đầu mở ca làm việc", BLUE, Color.WHITE);
-            moCa.setIcon(iconTheoAnh("📆.png", 19).getIcon());
+            moCa.setIcon(iconTheoAnh("calendar.png", 19).getIcon());
             moCa.setIconTextGap(8);
             moCa.addActionListener(e -> chonMenu.accept(MainFrame.CHOT_CA));
             chu.add(khoangCach(13));
@@ -171,8 +171,8 @@ public class TrangChuPanel extends JPanel {
                     vaiTro == VaiTro.THU_NGAN ? "Hóa đơn ca của tôi" : "Hóa đơn thanh toán",
                     "Dịch vụ Spa đang làm"};
         String[] hinh = vaiTro == VaiTro.THO_SPA
-                ? new String[]{"📆.png", "✂.png", "✂.png"}
-                : new String[]{"🐾.png", "📆.png", "🧾.png", "✂.png"};
+                ? new String[]{"calendar.png", "scissors.png", "scissors.png"}
+                : new String[]{"paw.png", "calendar.png", "receipt.png", "scissors.png"};
         Color[] nenIcon = {new Color(232, 241, 255), new Color(255, 243, 222),
                 new Color(227, 248, 243), new Color(242, 234, 255)};
         Color[] mauIcon = {new Color(44, 106, 190), new Color(193, 116, 42),
@@ -205,7 +205,7 @@ public class TrangChuPanel extends JPanel {
                         : "Trạng thái đồng bộ giữa quầy và thợ Spa");
         if (vaiTro != VaiTro.THO_SPA) {
             JButton xem = nut("Xem tất cả", BLUE, new Color(231, 240, 255));
-            xem.setIcon(iconTheoAnh("📆.png", 16).getIcon());
+            xem.setIcon(iconTheoAnh("calendar.png", 16).getIcon());
             xem.setIconTextGap(6);
             xem.addActionListener(e -> chonMenu.accept(MainFrame.LICH_HEN));
             ganNutTieuDe(p, xem);
@@ -217,7 +217,7 @@ public class TrangChuPanel extends JPanel {
     private JPanel canhBao() {
         JPanel p = khung("Cảnh báo vận hành", "Hàng ít tồn hoặc sắp hết hạn");
         JButton chiTiet = nut("Chi tiết", BLUE, new Color(245, 248, 253));
-        chiTiet.setIcon(iconTheoAnh("🛒.png", 16).getIcon());
+        chiTiet.setIcon(iconTheoAnh("cart.png", 16).getIcon());
         chiTiet.setIconTextGap(6);
         chiTiet.addActionListener(e -> chonMenu.accept(MainFrame.KHO));
         ganNutTieuDe(p, chiTiet);
@@ -228,11 +228,11 @@ public class TrangChuPanel extends JPanel {
     private JPanel thaoTacNhanh() {
         JPanel p = khung("Thao tác nhanh", "Đi đến màn hình phù hợp");
         JPanel nut = trong(new GridLayout(1, 5, 8, 0));
-        nut.add(nutDieuHuong("Hồ sơ thú cưng", "🐾.png", MainFrame.THU_CUNG));
-        nut.add(nutDieuHuong("Đặt Spa", "📆.png", MainFrame.LICH_HEN));
-        nut.add(nutDieuHuong("Bán hàng", "🛒.png", MainFrame.BAN_HANG));
-        nut.add(nutDieuHuong("Xem hóa đơn", "🧾.png", MainFrame.HOA_DON));
-        nut.add(nutDieuHuong("Khách hàng & VIP", "👤.png", MainFrame.KHACH_HANG));
+        nut.add(nutDieuHuong("Hồ sơ thú cưng", "paw.png", MainFrame.THU_CUNG));
+        nut.add(nutDieuHuong("Đặt Spa", "calendar.png", MainFrame.LICH_HEN));
+        nut.add(nutDieuHuong("Bán hàng", "cart.png", MainFrame.BAN_HANG));
+        nut.add(nutDieuHuong("Xem hóa đơn", "receipt.png", MainFrame.HOA_DON));
+        nut.add(nutDieuHuong("Khách hàng & VIP", "user.png", MainFrame.KHACH_HANG));
         p.add(nut, BorderLayout.CENTER);
         return p;
     }
@@ -324,7 +324,7 @@ public class TrangChuPanel extends JPanel {
         }
 
         danhSachLich.removeAll();
-        if (d.lichPhucVu().isEmpty()) danhSachLich.add(trangThaiRong("🐾.png",
+        if (d.lichPhucVu().isEmpty()) danhSachLich.add(trangThaiRong("paw.png",
                 vaiTro == VaiTro.THO_SPA ? "Chưa có lịch được phân công hôm nay"
                         : "Chưa có lịch hôm nay"));
         for (TrangChuDAO.LichPhucVu lich : d.lichPhucVu()) {
@@ -333,7 +333,7 @@ public class TrangChuPanel extends JPanel {
         }
         if (vaiTro != VaiTro.THO_SPA) {
             danhSachCanhBao.removeAll();
-            if (d.canhBaoKho().isEmpty()) danhSachCanhBao.add(trangThaiRong("✂.png", "Không có cảnh báo kho"));
+            if (d.canhBaoKho().isEmpty()) danhSachCanhBao.add(trangThaiRong("scissors.png", "Không có cảnh báo kho"));
             for (TrangChuDAO.CanhBaoKho kho : d.canhBaoKho()) {
                 // soLuongTonKho là số lượng còn lại của mặt hàng này, không phải số loại sản phẩm.
                 String ghiChu = "Tồn kho: " + kho.soLuongTon();
@@ -341,7 +341,7 @@ public class TrangChuPanel extends JPanel {
                 danhSachCanhBao.add(dong(kho.tenSanPham(), ghiChu));
             }
             danhSachHoaDon.removeAll();
-            if (d.hoaDonGanDay().isEmpty()) danhSachHoaDon.add(trangThaiRong("🧾.png", "Chưa có hoạt động gần đây"));
+            if (d.hoaDonGanDay().isEmpty()) danhSachHoaDon.add(trangThaiRong("receipt.png", "Chưa có hoạt động gần đây"));
             for (TrangChuDAO.HoaDonGanDay hd : d.hoaDonGanDay()) {
                 danhSachHoaDon.add(dong(hd.maHoaDon() + "  |  " + hd.tenKhachHang(),
                         hd.ngayLap().format(DATE) + "  |  " + MONEY.format(hd.tienPhaiThu()) + " đ"));
@@ -491,7 +491,7 @@ public class TrangChuPanel extends JPanel {
         p.setPreferredSize(new Dimension(46, 46));
         p.setMaximumSize(new Dimension(46, 46));
         p.setAlignmentX(Component.LEFT_ALIGNMENT);
-        p.add("🐾.png".equals(tenAnh) ? iconMau(tenAnh, 25, mau) : iconTheoAnh(tenAnh, 25));
+        p.add("paw.png".equals(tenAnh) ? iconMau(tenAnh, 25, mau) : iconTheoAnh(tenAnh, 25));
         return p;
     }
 

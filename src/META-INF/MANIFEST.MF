@@ -1,0 +1,5 @@
+Manifest-Version: 1.0
+Main-Class: com.titipet.main.Main
+Class-Path: jakarta.activation-2.0.1.jar flatlaf-3.7.jar bcrypt-0.10.2.j
+ ar bytes-1.5.0.jar mssql-jdbc.jar jakarta.mail-2.0.1.jar
+

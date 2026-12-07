@@ -5,9 +5,9 @@ import com.titipet.bus.AuthService;
 import com.titipet.bus.MatKhauService;
 import com.titipet.gui.dialog.ForgotPasswordDialog;
 import com.titipet.entity.NhanVien;
+import com.titipet.util.ResourceLoader;
 import com.titipet.util.RoundedPannel;
 
-import javax.imageio.ImageIO;
 import javax.swing.*;
 import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
@@ -17,10 +17,6 @@ import java.awt.event.ComponentEvent;
 import java.awt.geom.Ellipse2D;
 import java.awt.geom.Path2D;
 import java.awt.image.BufferedImage;
-import java.io.IOException;
-import java.net.URL;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.Objects;
 import java.util.concurrent.ExecutionException;
@@ -558,41 +554,25 @@ public class LoginFrame extends JFrame {
 
     /** Load */
     private static BufferedImage loadImage(String name, boolean trimTransparent) {
-        try {
-            URL resource = LoginFrame.class.getResource("/" + name);
-            if (resource == null) {
-                resource = LoginFrame.class.getResource("/resources/" + name);
-            }
-            BufferedImage image;
-            if (resource != null) {
-                image = ImageIO.read(resource);
-            } else {
-                Path file = Path.of("resources", name);
-                if (!Files.isRegularFile(file)) {
-                    System.err.println("Không tìm thấy ảnh đăng nhập: " + name);
-                    return null;
-                }
-                image = ImageIO.read(file.toFile());
-            }
-            if (image == null || !trimTransparent || !image.getColorModel().hasAlpha()) {
-                return image;
-            }
-            int left = image.getWidth(), top = image.getHeight(), right = -1, bottom = -1;
-            for (int y = 0; y < image.getHeight(); y++) {
-                for (int x = 0; x < image.getWidth(); x++) {
-                    if ((image.getRGB(x, y) >>> 24) > 8) {
-                        left = Math.min(left, x);
-                        top = Math.min(top, y);
-                        right = Math.max(right, x);
-                        bottom = Math.max(bottom, y);
-                    }
-                }
-            }
-            return right < left ? image : image.getSubimage(left, top, right - left + 1, bottom - top + 1);
-        } catch (IOException exception) {
-            System.err.println("Không tải được ảnh " + name + ": " + exception.getMessage());
+        BufferedImage image = ResourceLoader.image("resources/" + name);
+        if (image == null) {
             return null;
         }
+        if (image == null || !trimTransparent || !image.getColorModel().hasAlpha()) {
+            return image;
+        }
+        int left = image.getWidth(), top = image.getHeight(), right = -1, bottom = -1;
+        for (int y = 0; y < image.getHeight(); y++) {
+            for (int x = 0; x < image.getWidth(); x++) {
+                if ((image.getRGB(x, y) >>> 24) > 8) {
+                    left = Math.min(left, x);
+                    top = Math.min(top, y);
+                    right = Math.max(right, x);
+                    bottom = Math.max(bottom, y);
+                }
+            }
+        }
+        return right < left ? image : image.getSubimage(left, top, right - left + 1, bottom - top + 1);
     }
 
     private static void drawImage(Graphics2D g, BufferedImage image, int x, int y, int width, int height) {

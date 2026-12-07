@@ -2,18 +2,14 @@ package com.titipet.gui.component;
 
 import com.titipet.gui.MainFrame;
 import com.titipet.gui.HuongDanSuDung;
+import com.titipet.util.ResourceLoader;
 import com.titipet.util.RoundedPannel;
 import com.titipet.util.RoundedPannelLinear;
 
-import javax.imageio.ImageIO;
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
 import java.awt.*;
 import java.awt.image.BufferedImage;
-import java.io.IOException;
-import java.net.URL;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.function.Consumer;
@@ -47,7 +43,7 @@ public class SidebarPanel extends RoundedPannelLinear {
         header.setBorder(new EmptyBorder(28, 20, 28, 20));
         RoundedPannel logo = new RoundedPannel(Color.WHITE, 24);
         logo.setLayout(new BorderLayout());
-        logo.add(new JLabel(taiIcon("🐾.png", 24, null), SwingConstants.CENTER));
+        logo.add(new JLabel(taiIcon("paw.png", 24, null), SwingConstants.CENTER));
         logo.setPreferredSize(new Dimension(40, 40));
         JPanel text = panelTrong(new GridLayout(2, 1, 0, 2));
         text.add(label("TiTi Pet", 23, Font.BOLD, Color.WHITE));
@@ -62,31 +58,31 @@ public class SidebarPanel extends RoundedPannelLinear {
         menu.setLayout(new BoxLayout(menu, BoxLayout.Y_AXIS));
         menu.setBorder(new EmptyBorder(6, 14, 12, 14));
         themNhom(menu, "TỔNG QUAN");
-        themMuc(menu, MainFrame.TRANG_CHU, "Trang chủ", "Tổng quan cửa hàng", "▦.png");
-        themMuc(menu, MainFrame.CHOT_CA, "Mở / chốt ca", "Mở / chốt ca", "◷.png");
+        themMuc(menu, MainFrame.TRANG_CHU, "Trang chủ", "Tổng quan cửa hàng", "home.png");
+        themMuc(menu, MainFrame.CHOT_CA, "Mở / chốt ca", "Mở / chốt ca", "shift.png");
         if (duocTruyCap.test(MainFrame.LICH_HEN)
                 || duocTruyCap.test(MainFrame.DIEU_PHOI_SPA)) {
             themNhom(menu, "VẬN HÀNH");
         }
-        themMuc(menu, MainFrame.LICH_HEN, "Đặt lịch hẹn Spa", "Đặt lịch hẹn Spa", "▦(1).png");
-        themMuc(menu, MainFrame.TIEP_NHAN_SPA, "Tiếp nhận thú cưng", "Tiếp nhận thú cưng", "🐾.png");
-        themMuc(menu, MainFrame.DIEU_PHOI_SPA, "Điều phối Spa", "Điều phối Spa", "✂.png");
-        themMuc(menu, MainFrame.BAN_HANG, "Bán hàng POS", "Bán hàng POS", "▣.png");
-        themMuc(menu, MainFrame.DOI_TRA, "Đổi trả hàng", "Đổi trả hàng", "⇄.png");
-        themMuc(menu, MainFrame.HOA_DON, "Hóa đơn / giao dịch", "Hóa đơn / giao dịch", "▤.png");
+        themMuc(menu, MainFrame.LICH_HEN, "Đặt lịch hẹn Spa", "Đặt lịch hẹn Spa", "appointment.png");
+        themMuc(menu, MainFrame.TIEP_NHAN_SPA, "Tiếp nhận thú cưng", "Tiếp nhận thú cưng", "paw.png");
+        themMuc(menu, MainFrame.DIEU_PHOI_SPA, "Điều phối Spa", "Điều phối Spa", "scissors.png");
+        themMuc(menu, MainFrame.BAN_HANG, "Bán hàng POS", "Bán hàng POS", "pos.png");
+        themMuc(menu, MainFrame.DOI_TRA, "Đổi trả hàng", "Đổi trả hàng", "exchange.png");
+        themMuc(menu, MainFrame.HOA_DON, "Hóa đơn / giao dịch", "Hóa đơn / giao dịch", "invoice.png");
         if (duocTruyCap.test(MainFrame.KHACH_HANG)
                 || duocTruyCap.test(MainFrame.KHO)) {
             themNhom(menu, "KHÁCH HÀNG & KHO");
         }
-        themMuc(menu, MainFrame.KHACH_HANG, "Khách hàng & VIP", "Khách hàng & VIP", "♙.png");
-        themMuc(menu, MainFrame.THU_CUNG, "Hồ sơ thú cưng", "Hồ sơ thú cưng", "♡.png");
-        themMuc(menu, MainFrame.KHO, "Kho & nhập hàng", "Kho & nhập hàng", "▤(1).png");
-        themMuc(menu, MainFrame.DICH_VU_SAN_PHAM, "Dịch vụ / sản phẩm", "Dịch vụ / sản phẩm", "◈.png");
+        themMuc(menu, MainFrame.KHACH_HANG, "Khách hàng & VIP", "Khách hàng & VIP", "customer.png");
+        themMuc(menu, MainFrame.THU_CUNG, "Hồ sơ thú cưng", "Hồ sơ thú cưng", "pet.png");
+        themMuc(menu, MainFrame.KHO, "Kho & nhập hàng", "Kho & nhập hàng", "inventory.png");
+        themMuc(menu, MainFrame.DICH_VU_SAN_PHAM, "Dịch vụ / sản phẩm", "Dịch vụ / sản phẩm", "service.png");
         themMuc(menu, MainFrame.KHUYEN_MAI, "Khuyến mãi", "Khuyến mãi", "_.png");
         if (duocTruyCap.test(MainFrame.THONG_KE)) {
             themNhom(menu, "QUẢN TRỊ & BÀN GIAO");
         }
-        themMuc(menu, MainFrame.THONG_KE, "Báo cáo thống kê", "Báo cáo thống kê", "▥.png");
+        themMuc(menu, MainFrame.THONG_KE, "Báo cáo thống kê", "Báo cáo thống kê", "report.png");
         themNhom(menu, "TRỢ GIÚP");
         themNutHuongDan(menu);
 
@@ -209,37 +205,27 @@ public class SidebarPanel extends RoundedPannelLinear {
     /** Tải icon trong resources/icons/{thuMuc}/ (ví dụ "top-bar"), co về size x size. */
     static ImageIcon taiIcon(String thuMuc, String fileName, int size, Color tint) {
         String resourcePath = "icons/" + thuMuc + "/" + fileName;
-        try {
-            URL url = SidebarPanel.class.getResource("/" + resourcePath);
-            if (url == null) {
-                url = SidebarPanel.class.getResource("/resources/" + resourcePath);
-            }
-            Path path = Path.of("resources", resourcePath);
-            BufferedImage image = url != null ? ImageIO.read(url)
-                    : Files.isRegularFile(path) ? ImageIO.read(path.toFile()) : null;
-            if (image == null) {
-                System.err.println("Không tìm thấy icon: " + resourcePath);
-                return new ImageIcon(new BufferedImage(size, size, BufferedImage.TYPE_INT_ARGB));
-            }
-            BufferedImage result = new BufferedImage(size, size, BufferedImage.TYPE_INT_ARGB);
-            Graphics2D g = result.createGraphics();
-            try {
-                g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC);
-                double scale = Math.min(size / (double) image.getWidth(), size / (double) image.getHeight());
-                int width = (int) Math.round(image.getWidth() * scale);
-                int height = (int) Math.round(image.getHeight() * scale);
-                g.drawImage(image, (size - width) / 2, (size - height) / 2, width, height, null);
-                if (tint != null) {
-                    g.setComposite(AlphaComposite.SrcIn);
-                    g.setColor(tint);
-                    g.fillRect(0, 0, size, size);
-                }
-            } finally {
-                g.dispose();
-            }
-            return new ImageIcon(result);
-        } catch (IOException exception) {
-            throw new IllegalStateException("Không tải được icon: " + resourcePath, exception);
+        BufferedImage image = ResourceLoader.image("resources/" + resourcePath);
+        if (image == null) {
+            System.err.println("Không tìm thấy icon: " + resourcePath);
+            return new ImageIcon(new BufferedImage(size, size, BufferedImage.TYPE_INT_ARGB));
         }
+        BufferedImage result = new BufferedImage(size, size, BufferedImage.TYPE_INT_ARGB);
+        Graphics2D g = result.createGraphics();
+        try {
+            g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC);
+            double scale = Math.min(size / (double) image.getWidth(), size / (double) image.getHeight());
+            int width = (int) Math.round(image.getWidth() * scale);
+            int height = (int) Math.round(image.getHeight() * scale);
+            g.drawImage(image, (size - width) / 2, (size - height) / 2, width, height, null);
+            if (tint != null) {
+                g.setComposite(AlphaComposite.SrcIn);
+                g.setColor(tint);
+                g.fillRect(0, 0, size, size);
+            }
+        } finally {
+            g.dispose();
+        }
+        return new ImageIcon(result);
     }
 }

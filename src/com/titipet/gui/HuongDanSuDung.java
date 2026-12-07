@@ -1,5 +1,7 @@
 package com.titipet.gui;
 
+import com.titipet.util.ResourceLoader;
+
 import javax.swing.JOptionPane;
 import java.awt.Component;
 import java.awt.Desktop;
@@ -17,7 +19,7 @@ import java.nio.file.Path;
  */
 public final class HuongDanSuDung {
     private static final String BIEN_URL = "TITIPET_HELP_URL";
-    private static final Path TEP_HTML = Path.of("resources", "huong-dan", "index.html");
+    private static final String TEP_HTML = "resources/huong-dan/index.html";
 
     private HuongDanSuDung() { }
 
@@ -40,7 +42,7 @@ public final class HuongDanSuDung {
         } catch (IOException | RuntimeException ex) {
             JOptionPane.showMessageDialog(parent,
                     "Không thể mở trang Hướng dẫn sử dụng.\n" + ex.getMessage()
-                    + "\nKiểm tra resources/huong-dan/index.html hoặc trình duyệt mặc định.",
+                    + "\nKiểm tra tệp resources/huong-dan/index.html trong gói ứng dụng hoặc trình duyệt mặc định.",
                     "TiTi Pet - Hướng dẫn sử dụng", JOptionPane.WARNING_MESSAGE);
         }
     }
@@ -69,13 +71,14 @@ public final class HuongDanSuDung {
         return anchor.isEmpty() ? base : URI.create(base.toString().split("#", 2)[0] + "#" + anchor);
     }
 
-    private static Path timTepHuongDan() {
-        // Khi chạy từ terminal hoặc VS Code, user.dir thường là thư mục gốc project.
-        Path folder = Path.of("").toAbsolutePath().normalize();
-        for (int i = 0; i < 4 && folder != null; i++, folder = folder.getParent()) {
-            Path candidate = folder.resolve(TEP_HTML).normalize();
-            if (Files.isRegularFile(candidate)) return candidate;
+    /** Chép index.html từ classpath ra thư mục tạm vì trình duyệt không mở được URL trong JAR. */
+    private static Path timTepHuongDan() throws IOException {
+        Path dir = Files.createTempDirectory("titipet-huong-dan");
+        Path file = ResourceLoader.extractToTemp(TEP_HTML, dir);
+        if (file != null) {
+            file.toFile().deleteOnExit();
+            dir.toFile().deleteOnExit();
         }
-        return null;
+        return file;
     }
 }
