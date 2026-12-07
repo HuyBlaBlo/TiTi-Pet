@@ -203,7 +203,12 @@ public class SidebarPanel extends RoundedPannelLinear {
 
     // hàm tải ảnh dùng cho sidebar và top bar
     static ImageIcon taiIcon(String fileName, int size, Color tint) {
-        String resourcePath = "icons/sidebar/" + fileName;
+        return taiIcon("sidebar", fileName, size, tint);
+    }
+
+    /** Tải icon trong resources/icons/{thuMuc}/ (ví dụ "top-bar"), co về size x size. */
+    static ImageIcon taiIcon(String thuMuc, String fileName, int size, Color tint) {
+        String resourcePath = "icons/" + thuMuc + "/" + fileName;
         try {
             URL url = SidebarPanel.class.getResource("/" + resourcePath);
             if (url == null) {

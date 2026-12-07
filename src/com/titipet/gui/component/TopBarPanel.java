@@ -34,10 +34,11 @@ public class TopBarPanel extends JPanel {
     private static final int CO_CHINH = 13;
     private static final int CO_PHU = 12;
     private static final int KHOANG_CACH = 12;
+    private static final int CO_MUI_TEN = 14;
 
     private final JLabel currentPage = new JLabel();
     private final JTextField searchField = new JTextField();
-    private final JButton nutHuongDan = new JButton("ⓘ  Hướng dẫn sử dụng");
+    private final JButton nutHuongDan = new JButton("Hướng dẫn sử dụng");
     private final ChuongThongBao chuong = new ChuongThongBao();
     private List<MucThongBao> cacMucThongBao = List.of();
     private Consumer<String> khiChonThongBao = ma -> { };
@@ -180,7 +181,7 @@ public class TopBarPanel extends JPanel {
 
         right.add(taoNhanVaiTro(role), gbc);
 
-        JButton account = new JButton(name + "  ⌄", SidebarPanel.taiIcon("👤.png", 30, null));
+        JButton account = new JButton(name, SidebarPanel.taiIcon("👤.png", 30, null));
         account.setForeground(NAVY);
         account.setFont(chu(true, CO_CHINH));
         account.setBorder(new EmptyBorder(0, 0, 0, 0));
@@ -188,7 +189,22 @@ public class TopBarPanel extends JPanel {
         account.setFocusPainted(false);
         account.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
         account.setToolTipText(role);
-        right.add(account, gbc);
+        // Mũi tên sổ xuống/thu lại là ảnh trong resources/icons/top-bar, đổi theo trạng thái menu.
+        ImageIcon iconXuong = SidebarPanel.taiIcon("top-bar", "down-arrow.png", CO_MUI_TEN, null);
+        ImageIcon iconLen = SidebarPanel.taiIcon("top-bar", "up-arrow.png", CO_MUI_TEN, null);
+        JButton muiTen = new JButton(iconXuong);
+        muiTen.setBorder(new EmptyBorder(0, 0, 0, 0));
+        muiTen.setContentAreaFilled(false);
+        muiTen.setFocusPainted(false);
+        muiTen.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        muiTen.setToolTipText(role);
+        JPanel khuTaiKhoan = new JPanel(new GridBagLayout());
+        khuTaiKhoan.setOpaque(false);
+        khuTaiKhoan.add(account);
+        GridBagConstraints gbcMuiTen = new GridBagConstraints();
+        gbcMuiTen.insets = new Insets(0, 6, 0, 0);
+        khuTaiKhoan.add(muiTen, gbcMuiTen);
+        right.add(khuTaiKhoan, gbc);
 
         JPopupMenu accountMenu = new JPopupMenu();
         if (onDoiMatKhau != null) {
@@ -201,7 +217,25 @@ public class TopBarPanel extends JPanel {
         logout.setFont(chu(false, CO_CHINH));
         logout.addActionListener(event -> onLogout.run());
         accountMenu.add(logout);
-        account.addActionListener(event -> accountMenu.show(account, 0, account.getHeight()));
+        long[] dongLuc = {0};
+        accountMenu.addPopupMenuListener(new javax.swing.event.PopupMenuListener() {
+            @Override public void popupMenuWillBecomeVisible(javax.swing.event.PopupMenuEvent e) {
+                muiTen.setIcon(iconLen);
+            }
+            @Override public void popupMenuWillBecomeInvisible(javax.swing.event.PopupMenuEvent e) {
+                muiTen.setIcon(iconXuong);
+                dongLuc[0] = System.currentTimeMillis();
+            }
+            @Override public void popupMenuCanceled(javax.swing.event.PopupMenuEvent e) { }
+        });
+        // Bấm lúc menu đang mở sẽ đóng menu trước rồi mới tới sự kiện click; bỏ qua click đó để
+        // menu thu lại thay vì mở ngay lại.
+        java.awt.event.ActionListener bamTaiKhoan = event -> {
+            if (System.currentTimeMillis() - dongLuc[0] < 250) return;
+            accountMenu.show(account, 0, account.getHeight());
+        };
+        account.addActionListener(bamTaiKhoan);
+        muiTen.addActionListener(bamTaiKhoan);
         return right;
     }
 
