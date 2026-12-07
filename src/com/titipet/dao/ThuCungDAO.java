@@ -86,7 +86,7 @@ public class ThuCungDAO {
             stmt.setString(2, tc.getChuNuoi() != null ? tc.getChuNuoi().getMaKH() : null);
             stmt.setString(3, tc.getTenThuCung());
             stmt.setString(4, tc.getLoaiThuCung() != null ? tc.getLoaiThuCung().name() : LoaiThuCungApDung.CHO.name());
-            stmt.setDouble(5, tc.getCanNang());
+            setCanNang(stmt, 5, tc.getCanNang());
             stmt.setString(6, tc.getTinhTrangLong());
             stmt.setString(7, tc.getGhiChu());
 
@@ -109,7 +109,7 @@ public class ThuCungDAO {
             stmt.setString(1, tc.getChuNuoi() != null ? tc.getChuNuoi().getMaKH() : null);
             stmt.setString(2, tc.getTenThuCung());
             stmt.setString(3, tc.getLoaiThuCung() != null ? tc.getLoaiThuCung().name() : LoaiThuCungApDung.CHO.name());
-            stmt.setDouble(4, tc.getCanNang());
+            setCanNang(stmt, 4, tc.getCanNang());
             stmt.setString(5, tc.getTinhTrangLong());
             stmt.setString(6, tc.getGhiChu());
             stmt.setString(7, tc.getMaThuCung());
@@ -118,6 +118,40 @@ public class ThuCungDAO {
         }
     }
     
+    /** Danh sách thú cưng thuộc một khách hàng (chỉ thú cưng của đúng chủ nuôi này). */
+    public List<ThuCung> layTheoKhachHang(String maKH) throws SQLException {
+        List<ThuCung> list = new ArrayList<>();
+        String sql = """
+            SELECT tc.maThuCung, tc.tenThuCung, tc.loaiThuCung, tc.canNang,
+                   tc.tinhTrangLong, tc.ghiChu,
+                   kh.maKH, kh.hoTen, kh.soDienThoai
+            FROM dbo.ThuCung tc
+            JOIN dbo.KhachHang kh ON tc.maKH = kh.maKH
+            WHERE tc.maKH = ?
+            ORDER BY tc.tenThuCung, tc.maThuCung
+        """;
+        try (PreparedStatement stmt = getActiveConnection().prepareStatement(sql)) {
+            stmt.setString(1, maKH);
+            try (ResultSet rs = stmt.executeQuery()) {
+                while (rs.next()) list.add(mapThuCung(rs));
+            }
+        }
+        return list;
+    }
+
+    /** Kiểm tra thú cưng có thuộc đúng khách hàng hay không (kiểm tra tại tầng dữ liệu). */
+    public boolean thuocKhachHang(String maThuCung, String maKH) throws SQLException {
+        if (maThuCung == null || maKH == null) return false;
+        String sql = "SELECT 1 FROM dbo.ThuCung WHERE maThuCung = ? AND maKH = ?";
+        try (PreparedStatement stmt = getActiveConnection().prepareStatement(sql)) {
+            stmt.setString(1, maThuCung);
+            stmt.setString(2, maKH);
+            try (ResultSet rs = stmt.executeQuery()) {
+                return rs.next();
+            }
+        }
+    }
+
     /**
      * Tự động sinh mã kế tiếp: PET001, PET002...
      */
@@ -137,6 +171,12 @@ public class ThuCungDAO {
     }
     
  // --- HÀM TRỢ GIÚP ÁNH XẠ VÀ KẾT NỐI ---
+    /** Cân nặng chưa biết (<= 0 trong entity) được lưu NULL, không lưu số giả. */
+    private static void setCanNang(PreparedStatement stmt, int index, double canNang) throws SQLException {
+        if (canNang > 0) stmt.setBigDecimal(index, java.math.BigDecimal.valueOf(canNang));
+        else stmt.setNull(index, Types.DECIMAL);
+    }
+
     private ThuCung mapThuCung(ResultSet rs) throws SQLException {
         KhachHang chuNuoi = new KhachHang();
         chuNuoi.setMaKH(rs.getString("maKH"));

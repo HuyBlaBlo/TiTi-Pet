@@ -116,7 +116,8 @@ public class CapNhatThuCungDialog extends JDialog{
             public Component getListCellRendererComponent(JList<?> list, Object value, int index, boolean isSelected, boolean cellHasFocus) {
                 super.getListCellRendererComponent(list, value, index, isSelected, cellHasFocus);
                 if (value instanceof KhachHang kh) {
-                    setText(kh.getHoTen() + " - " + kh.getSoDienThoai());
+                    setText(kh.getHoTen() + " - "
+                            + (kh.getSoDienThoai() == null ? "Chưa có SĐT" : kh.getSoDienThoai()));
                 }
                 return this;
             }
@@ -226,7 +227,8 @@ public class CapNhatThuCungDialog extends JDialog{
             txtTenThuCung.setText(thuCungHienTai.getTenThuCung());
             // Tự động chọn đúng loài thú cưng trên JComboBox
             cbLoai.setSelectedItem(thuCungHienTai.getLoaiThuCung());
-            txtCanNang.setText(String.valueOf(thuCungHienTai.getCanNang()));
+            // Chưa biết cân nặng thì để trống thay vì hiện 0.0
+            txtCanNang.setText(thuCungHienTai.isChuaBietCanNang() ? "" : String.valueOf(thuCungHienTai.getCanNang()));
             txtGhiChu.setText(thuCungHienTai.getGhiChu());
         }
     }

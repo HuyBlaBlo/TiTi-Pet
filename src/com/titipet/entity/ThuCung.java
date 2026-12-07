@@ -58,6 +58,11 @@ public class ThuCung {
         this.canNang = canNang;
     }
 
+    /** Cân nặng chưa biết (lưu NULL trong CSDL, đọc lên là 0). */
+    public boolean isChuaBietCanNang() {
+        return canNang <= 0;
+    }
+
     public String getTinhTrangLong() {
         return tinhTrangLong;
     }

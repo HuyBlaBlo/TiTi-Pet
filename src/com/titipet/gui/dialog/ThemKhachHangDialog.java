@@ -20,6 +20,9 @@ public class ThemKhachHangDialog extends JDialog {
     private JTextField txtSoDienThoai;
     private JComboBox<HangTV> cbHangTV;
     private JTextField txtDiemHienCo;
+    private JButton btnLuu;
+    /** Khách hàng vừa tạo thành công; null nếu người dùng đóng/hủy dialog. */
+    private KhachHang khachHangMoi;
     
     // Bảng màu thiết kế Flat Design đồng bộ hệ thống TiTiPet
     private static final Color COLOR_PRIMARY_BLUE = new Color(24, 119, 242);     // Xanh dương TiTiPet
@@ -35,10 +38,30 @@ public class ThemKhachHangDialog extends JDialog {
      * @param parent Cửa sổ cha (MainFrame hoặc Frame chứa)
      * @param service Tầng xử lý nghiệp vụ KhachHangService
      */
-    public ThemKhachHangDialog(Frame parent, KhachHangService service) {
-        super(parent, "Thêm khách hàng", true); // true = Modal dialog (chặn tương tác phía sau)
+    public ThemKhachHangDialog(Window parent, KhachHangService service) {
+        this(parent, service, null);
+    }
+
+    /**
+     * @param goiYTimKiem nội dung nhân viên vừa tìm không ra (SĐT hoặc họ tên) để điền sẵn vào form; có thể null
+     */
+    public ThemKhachHangDialog(Window parent, KhachHangService service, String goiYTimKiem) {
+        super(parent, "Thêm khách hàng", Dialog.ModalityType.APPLICATION_MODAL);
         this.khachHangService = service;
         initComponents();
+        dienSanTuGoiY(goiYTimKiem);
+    }
+
+    /** Khách hàng vừa được lưu; null nếu chưa tạo thành công (đóng hoặc hủy dialog). */
+    public KhachHang getKhachHangMoi() {
+        return khachHangMoi;
+    }
+
+    private void dienSanTuGoiY(String goiY) {
+        if (goiY == null || goiY.isBlank()) return;
+        String kw = goiY.strip();
+        if (kw.matches("0[0-9]{0,9}")) txtSoDienThoai.setText(kw);
+        else if (!kw.matches("[0-9]+") && !kw.matches("(?i)KH[0-9]+")) txtHoTen.setText(kw);
     }
     
     /**
@@ -96,7 +119,7 @@ public class ThemKhachHangDialog extends JDialog {
         gbc.gridx = 1;
         gbc.gridy = 0;
         gbc.insets = new Insets(0, 8, 12, 0); // Cách cột trái 8px
-        formPanel.add(createFieldGroup("Điện thoại 10 chữ số *", txtSoDienThoai = createInputField(false)), gbc);
+        formPanel.add(createFieldGroup("Điện thoại 10 chữ số (không bắt buộc)", txtSoDienThoai = createInputField(false)), gbc);
 
         //HÀNG 2: Cấp độ thành viên & Điểm hiện có
         // Cột trái: Cấp độ thành viên + Chú thích mờ
@@ -135,7 +158,7 @@ public class ThemKhachHangDialog extends JDialog {
         });
 
         // Mặc định chọn Thường
-        cbHangTV.setSelectedItem("Thường");
+        cbHangTV.setSelectedItem(HangTV.THUONG);
 
         JLabel lblRankHint = new JLabel("Chỉ quản lý thay đổi cấp hạng");
         lblRankHint.setFont(new Font("Segoe UI", Font.ITALIC, 11));
@@ -185,6 +208,7 @@ public class ThemKhachHangDialog extends JDialog {
         btnSave.setCursor(new Cursor(Cursor.HAND_CURSOR));
         btnSave.setBorder(BorderFactory.createEmptyBorder());
         btnSave.addActionListener(e -> xuLyLuuKhachHang());
+        btnLuu = btnSave;
         formPanel.add(btnSave, gbc);
 
         mainCard.add(formPanel, BorderLayout.CENTER);
@@ -233,38 +257,32 @@ public class ThemKhachHangDialog extends JDialog {
     }
     
     /**
-     * Xử lý lưu khách hàng khi nhấn nút
+     * Xử lý lưu khách hàng khi nhấn nút. Mã khách hàng do tầng BUS tự sinh;
+     * khách vừa tạo được trả về qua {@link #getKhachHangMoi()}.
      */
     private void xuLyLuuKhachHang() {
+        if (!btnLuu.isEnabled()) return;
+        btnLuu.setEnabled(false); // tránh bấm lưu nhiều lần
         try {
-            // Tự sinh mã khách hàng ngẫu nhiên theo chuẩn VARCHAR(20)
-            String maTuSinh = "KH" + (System.currentTimeMillis() % 1000000);
-
-            // Lấy enum HangTV đã chọn từ JComboBox
-            HangTV hangDuocChon = (HangTV) cbHangTV.getSelectedItem();
-
-            // Tạo đối tượng Entity KhachHang từ dữ liệu form
             KhachHang kh = new KhachHang(
-                    maTuSinh,
+                    null,
                     txtHoTen.getText().trim(),
                     txtSoDienThoai.getText().trim(),
-                    hangDuocChon,
+                    (HangTV) cbHangTV.getSelectedItem(),
                     0 // Điểm ban đầu mặc định là 0 điểm
             );
 
-            // Gửi dữ liệu xuống tầng BUS kiểm tra validation và lưu CSDL
+            // Tầng BUS kiểm tra validation, sinh mã và lưu CSDL
             khachHangService.themKhachHang(kh);
+            khachHangMoi = kh;
 
-            // Hiển thị thông báo thành công
-            JOptionPane.showMessageDialog(this, "Đã lưu hồ sơ khách hàng thành công!", "Thông báo", JOptionPane.INFORMATION_MESSAGE);
-
-            // Đóng popup
+            JOptionPane.showMessageDialog(this, "Đã lưu hồ sơ khách hàng thành công!\nMã khách hàng: " + kh.getMaKH(),
+                    "Thông báo", JOptionPane.INFORMATION_MESSAGE);
             dispose();
-
         } catch (Exception ex) {
-            // Bắt ngoại lệ chứa thông báo tiếng Việt từ BUS và hiển thị hộp thoại cảnh báo
             JOptionPane.showMessageDialog(this, ex.getMessage(), "Cảnh báo nghiệp vụ", JOptionPane.WARNING_MESSAGE);
+            btnLuu.setEnabled(true); // giữ nguyên nội dung đã nhập để sửa
         }
     }
-    
+
 }
