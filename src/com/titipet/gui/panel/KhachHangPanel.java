@@ -46,6 +46,10 @@ public class KhachHangPanel extends JPanel{
     private JTextField txtTimKiem;           
     private JLabel lblClearSearch;
 
+    // Bộ lọc theo hạng khách hàng (null = tất cả)
+    private HangTV hangDangLoc = null;
+    private final java.util.List<JToggleButton> cacNutLocHang = new java.util.ArrayList<>();
+
     // Bảng dữ liệu và KPI
     private JTable tblKhachHang;
     private DefaultTableModel tableModel;
@@ -328,6 +332,8 @@ public class KhachHangPanel extends JPanel{
         cardHeaderGroup.add(topBar);
         cardHeaderGroup.add(Box.createVerticalStrut(14));
         cardHeaderGroup.add(searchBarRow);
+        cardHeaderGroup.add(Box.createVerticalStrut(12));
+        cardHeaderGroup.add(createRankFilterRow());
 
         card.add(cardHeaderGroup, BorderLayout.NORTH);
 
@@ -379,6 +385,51 @@ public class KhachHangPanel extends JPanel{
         return card;
     }
    
+    /**
+     * Hàng nút lọc khách hàng theo hạng thành viên (Tất cả / Thường / Bạc / Vàng / Kim cương)
+     */
+    private JPanel createRankFilterRow() {
+        JPanel row = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
+        row.setOpaque(false);
+        row.setAlignmentX(Component.LEFT_ALIGNMENT);
+
+        JLabel lbl = new JLabel("Lọc theo hạng:");
+        lbl.setFont(new Font("Segoe UI", Font.BOLD, 12));
+        lbl.setForeground(COLOR_TEXT_MUTED);
+        row.add(lbl);
+
+        String[] nhan = {"Tất cả", "Thường", "Bạc", "Vàng", "Kim cương"};
+        HangTV[] hang = {null, HangTV.THUONG, HangTV.HANG_1, HangTV.HANG_2, HangTV.HANG_3};
+        ButtonGroup group = new ButtonGroup();
+
+        for (int i = 0; i < nhan.length; i++) {
+            final HangTV h = hang[i];
+            JToggleButton btn = new JToggleButton(nhan[i]);
+            btn.setFont(new Font("Segoe UI", Font.BOLD, 12));
+            btn.setFocusPainted(false);
+            btn.setCursor(new Cursor(Cursor.HAND_CURSOR));
+            btn.setBorder(new EmptyBorder(6, 14, 6, 14));
+            btn.setContentAreaFilled(true);
+            btn.setOpaque(true);
+            btn.addChangeListener(e -> {
+                boolean on = btn.isSelected();
+                btn.setBackground(on ? COLOR_PRIMARY_BLUE : COLOR_FB_SEARCH_BG);
+                btn.setForeground(on ? Color.WHITE : COLOR_TEXT_DARK);
+            });
+            btn.addActionListener(e -> {
+                hangDangLoc = h;
+                loadData(txtTimKiem.getText());
+            });
+            group.add(btn);
+            cacNutLocHang.add(btn);
+            row.add(btn);
+            if (i == 0) btn.setSelected(true);
+            btn.setBackground(i == 0 ? COLOR_PRIMARY_BLUE : COLOR_FB_SEARCH_BG);
+            btn.setForeground(i == 0 ? Color.WHITE : COLOR_TEXT_DARK);
+        }
+        return row;
+    }
+
     // 4. LOGIC PHÂN QUYỀN
     /**
      * PHÂN QUYỀN: Thợ Spa không được phép thêm và cập nhật khách hàng
@@ -493,10 +544,16 @@ public class KhachHangPanel extends JPanel{
         String tuKhoa = keyword == null ? "" : keyword.strip();
         try {
             // Lấy tối đa GIOI_HAN_HIEN_THI dòng theo từ khóa (rỗng = danh sách mặc định)
-            List<Object[]> rows = khachHangService.layDanhSachHienThiBang(tuKhoa, GIOI_HAN_HIEN_THI);
+            // Khi đang lọc theo hạng: lấy toàn bộ rồi lọc để không bỏ sót khách hàng thuộc hạng đó
+            List<Object[]> rows = (hangDangLoc == null)
+                    ? khachHangService.layDanhSachHienThiBang(tuKhoa, GIOI_HAN_HIEN_THI)
+                    : khachHangService.layDanhSachHienThiBang(tuKhoa, 0);
 
+            int daThem = 0;
             for (Object[] r : rows) {
                 HangTV hang = (HangTV) r[3];
+                if (hangDangLoc != null && hang != hangDangLoc) continue;
+                if (daThem++ >= GIOI_HAN_HIEN_THI) break;
 
                 // Thêm một dòng vào TableModel
                 tableModel.addRow(new Object[]{
