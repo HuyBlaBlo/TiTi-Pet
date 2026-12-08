@@ -56,3 +56,16 @@ Thumbs.db
 ehthumbs.db
 Desktop.ini
 $RECYCLE.BIN/
+
+.run/
+# AI tools
+.agents/
+.codex/
+
+# AWS local configuration
+.aws/.temp-*
+
+# Database credentials local to each machine
+/config/db.properties
+/config/db.properties.local
+config/invoice.key

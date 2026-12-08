@@ -2,12 +2,19 @@ package com.titipet.entity;
 
 import com.titipet.entity.enums.VaiTro;
 
+import java.time.LocalDateTime;
+
 public class NhanVien {
     private String maNV;
     private String matKhau;
     private String hoTen;
     private VaiTro vaiTro;
     private String tenDangNhap;
+    private String email;
+    private boolean doiMatKhauLanDau;
+    private LocalDateTime hetHanMatKhauTam;
+    /** Tính bằng giờ của SQL Server khi đọc, tránh lệch đồng hồ máy khách. */
+    private boolean matKhauTamHetHan;
 
     public NhanVien() {
     }
@@ -58,6 +65,38 @@ public class NhanVien {
 
     public void setTenDangNhap(String tenDangNhap) {
         this.tenDangNhap = tenDangNhap;
+    }
+
+    public String getEmail() {
+        return email;
+    }
+
+    public void setEmail(String email) {
+        this.email = email;
+    }
+
+    public boolean isDoiMatKhauLanDau() {
+        return doiMatKhauLanDau;
+    }
+
+    public void setDoiMatKhauLanDau(boolean doiMatKhauLanDau) {
+        this.doiMatKhauLanDau = doiMatKhauLanDau;
+    }
+
+    public LocalDateTime getHetHanMatKhauTam() {
+        return hetHanMatKhauTam;
+    }
+
+    public void setHetHanMatKhauTam(LocalDateTime hetHanMatKhauTam) {
+        this.hetHanMatKhauTam = hetHanMatKhauTam;
+    }
+
+    public boolean isMatKhauTamHetHan() {
+        return matKhauTamHetHan;
+    }
+
+    public void setMatKhauTamHetHan(boolean matKhauTamHetHan) {
+        this.matKhauTamHetHan = matKhauTamHetHan;
     }
 
 }

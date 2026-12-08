@@ -5,8 +5,6 @@ import com.titipet.entity.NhanVien;
 import com.titipet.entity.enums.VaiTro;
 import com.titipet.util.PasswordUtil;
 
-import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
 import java.sql.SQLException;
 import java.util.Objects;
 import java.util.Optional;
@@ -14,6 +12,8 @@ import java.util.Optional;
 public class AuthService {
     private final NhanVienDAO nhanVienDAO;
     private NhanVien nhanVienDangNhap;
+    /** Phiên đăng nhập hiện tại dùng chung toàn ứng dụng (dialog không cần nhận AuthService). */
+    private static volatile AuthService phienHienTai;
 
     public AuthService() {
         this(new NhanVienDAO());
@@ -24,32 +24,43 @@ public class AuthService {
     }
 
     /**
-     * Kiểm tra thông tin đăng nhập và trả về nhân viên đăng nhập thành công.
+     * Xác thực thông tin đăng nhập.
+     * Thành công: trả về NhanVien.
+     * Thất bại: ném IllegalArgumentException.
      */
     public NhanVien dangNhap(String tenDangNhap, String matKhau){
+        nhanVienDangNhap = null;
         validateInput(tenDangNhap,matKhau);
         NhanVien nhanVien;
         try{
             nhanVien = nhanVienDAO
-                    .timTheoTenDangNhap(tenDangNhap.trim())
+                    .timTheoMaNhanVien(tenDangNhap.trim())
                     .orElseThrow(AuthService::thongTinDangNhapKhongDung);
         } catch (SQLException e) {
-            throw new RuntimeException("Không thể kiểm tra thông tin đăng nhập, vui lòng kiểm tra lại kết nối với db");
+            throw new RuntimeException(
+                    "Không thể kiểm tra thông tin đăng nhập. Vui lòng kiểm tra kết nối CSDL.", e);
         }
         //Kiem tra mat khau
-        if(PasswordUtil.kiemTraMatKhau(matKhau,nhanVien.getMatKhau())){
+        if(!PasswordUtil.kiemTraMatKhau(matKhau,nhanVien.getMatKhau())){
             throw thongTinDangNhapKhongDung();
+        }
+
+        if (nhanVien.isDoiMatKhauLanDau() && nhanVien.isMatKhauTamHetHan()) {
+            throw new IllegalArgumentException(
+                    "Mật khẩu tạm đã hết hạn, vui lòng bấm Quên mật khẩu để nhận mật khẩu tạm mới.");
         }
 
         nhanVien.setMatKhau(null);
 
         nhanVienDangNhap =  nhanVien;
+        phienHienTai = this;
         return nhanVienDangNhap;
     }
 
+    //
     private void validateInput(String tenDangNhap, String matKhau) {
         if(null == tenDangNhap || tenDangNhap.isBlank()){
-            throw new IllegalArgumentException("Vui lòng nhập tên đăng nhập");
+            throw new IllegalArgumentException("Vui lòng nhập mã nhân sự");
         }
         if(null == matKhau || matKhau.isBlank()) {
             throw new IllegalArgumentException("Vui lòng nhập mật khẩu!");
@@ -59,6 +70,7 @@ public class AuthService {
     // Đăng xuất
     public void dangXuat(){
         nhanVienDangNhap = null;
+        if (phienHienTai == this) phienHienTai = null;
     }
 
     // Lấy nhân viên đang đăng nhập
@@ -76,20 +88,14 @@ public class AuthService {
                 && nhanVienDangNhap.getVaiTro() == vaiTro;
     }
 
-    /**
-    private boolean matKhauKhop(String matKhauNhap, String matKhauDaLuu) {
-        if (matKhauDaLuu == null) {
-            return false;
-        }
-
-        return MessageDigest.isEqual(
-                matKhauNhap.getBytes(StandardCharsets.UTF_8),
-                matKhauDaLuu.getBytes(StandardCharsets.UTF_8)
-        );
+    /** Người đang đăng nhập có phải Quản lý không (false nếu chưa đăng nhập). */
+    public static boolean laQuanLyHienTai() {
+        AuthService phien = phienHienTai;
+        return phien != null && phien.coVaiTro(VaiTro.QUAN_LY);
     }
-*/
+
     private static IllegalArgumentException thongTinDangNhapKhongDung(){
-        return new IllegalArgumentException("Tên đăng nhập hoặc mật khẩu không đúng");
+        return new IllegalArgumentException("Mã nhân sự hoặc mật khẩu không đúng");
     }
 
 }

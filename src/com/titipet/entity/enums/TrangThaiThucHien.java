@@ -1,7 +1,8 @@
 package com.titipet.entity.enums;
 
 public enum TrangThaiThucHien {
-    CHUA_THUC_HIEN,
-    DANG_THUC_HIEN,
-    HOAN_THANH
+    CHO_LAM,
+    DANG_LAM,
+    HOAN_THANH,
+    TU_CHOI
 }
