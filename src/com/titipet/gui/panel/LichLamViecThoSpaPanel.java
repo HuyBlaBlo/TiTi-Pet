@@ -259,10 +259,14 @@ public class LichLamViecThoSpaPanel extends JPanel {
                 : ca.getCanNang() + " kg"));
 
         JLabel fur = taoLabel("Tình trạng lông: "
-                + ca.getTinhTrangLong());
+                + (ca.getTinhTrangLong() == null || ca.getTinhTrangLong().isBlank()
+                ? "Chưa ghi nhận"
+                : ca.getTinhTrangLong()));
 
         JLabel note = taoLabel("Ghi chú: "
-                + ca.getGhiChuLichHen());
+                + (ca.getGhiChuLichHen() == null || ca.getGhiChuLichHen().isBlank()
+                ? "Không có"
+                : ca.getGhiChuLichHen()));
 
         p.add(ma);
         p.add(Box.createVerticalStrut(5));

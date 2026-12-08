@@ -12,7 +12,9 @@ import com.titipet.entity.ThuCung;
 import com.titipet.entity.enums.TrangThaiLichHen;
 import com.titipet.util.RoundedPannel;
 import com.titipet.gui.dialog.DoiLichDialog;
+import com.titipet.gui.dialog.ThemKhachHangDialog;
 import com.titipet.gui.dialog.ThemThuCungDialog;
+import com.titipet.gui.dialog.TimKhachHangDialog;
 
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
@@ -55,7 +57,10 @@ public class LichHenPanel extends JPanel {
     private JTextField txtKhachHang;
     private JTextField txtNgayHen;
     private JTextField txtNgayLich;
-    private JTextField txtTimLichTheoSdt;
+    private JTextField txtTimLich;
+    private JButton btnLuuLich;
+    private JLabel lblThoiLuong;
+    private JLabel lblKetThucDuKien;
     private final com.titipet.bus.LichHenService lichHenService = new com.titipet.bus.LichHenService();
     private JComboBox<String> cboGioHen;
     private JTextField txtGhiChu;
@@ -148,71 +153,38 @@ public class LichHenPanel extends JPanel {
         form.setOpaque(false);
         int row = 0;
 
-        txtKhachHang = createPlaceholderTextField("Nhập SĐT hoặc mã khách hàng");
+        txtKhachHang = createPlaceholderTextField("Nhập SĐT, mã hoặc họ tên khách hàng");
+        txtKhachHang.addActionListener(e -> timKhachHang());
         JButton btnTimKhach = createButton("Tìm khách", COLOR_LIGHT_BLUE, COLOR_BLUE, false);
         btnTimKhach.addActionListener(e -> timKhachHang());
+        JButton btnThemKhach = createButton("+ Thêm khách hàng", COLOR_LIGHT_BLUE, COLOR_BLUE, false);
+        btnThemKhach.addActionListener(e -> moThemKhachHang());
+        JPanel customerButtons = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 0));
+        customerButtons.setOpaque(false);
+        customerButtons.add(btnTimKhach);
+        customerButtons.add(btnThemKhach);
         JPanel customerInput = new JPanel(new BorderLayout(6, 0));
         customerInput.setOpaque(false);
         customerInput.add(txtKhachHang, BorderLayout.CENTER);
-        customerInput.add(btnTimKhach, BorderLayout.EAST);
-        addField(form, "Số điện thoại / Khách hàng *", customerInput, row++, 2);
+        customerInput.add(customerButtons, BorderLayout.EAST);
+        addField(form, "Khách hàng * (tìm theo SĐT, mã hoặc họ tên; không có SĐT vẫn tạo được hồ sơ)", customerInput, row++, 2);
 
         lblThongTinKhach = new JLabel("Chưa chọn khách hàng");
         lblThongTinKhach.setFont(new Font("Segoe UI", Font.PLAIN, 11));
         lblThongTinKhach.setForeground(COLOR_MUTED);
-        addField(form, "Thông tin khách hàng", lblThongTinKhach, row++, 2);
+        addField(form, "Khách hàng đang chọn", lblThongTinKhach, row++, 2);
 
         cboThuCung = new JComboBox<>();
 
-        JButton btnThemThuCung = createButton(
-                "+ Thêm thú cưng",
-                COLOR_LIGHT_BLUE,
-                COLOR_BLUE,
-                false
-        );
-
-        btnThemThuCung.addActionListener(e -> {
-            // Kiểm tra đã chọn khách hàng chưa
-            if (khachHangDangChon == null) {
-                JOptionPane.showMessageDialog(
-                        this,
-                        "Vui lòng chọn khách hàng trước khi thêm thú cưng.",
-                        "Chưa chọn khách hàng",
-                        JOptionPane.WARNING_MESSAGE
-                );
-                return;
-            }
-
-            // Mở dialog thêm thú cưng
-            ThemThuCungDialog dialog = new ThemThuCungDialog(
-                    SwingUtilities.getWindowAncestor(this),
-                    khachHangDangChon
-            );
-
-            dialog.setVisible(true);
-
-            // Nhận thú cưng vừa thêm
-            ThuCung thuCungMoi = dialog.getThuCungMoi();
-
-            // Thêm vào combobox và tự động chọn
-            if (thuCungMoi != null) {
-                cboThuCung.addItem(
-                        new ComboItem<>(
-                                thuCungMoi,
-                                thuCungMoi.getTenThuCung()
-                        )
-                );
-
-                cboThuCung.setSelectedIndex(cboThuCung.getItemCount() - 1);
-            }
-        });
+        JButton btnThemThuCung = createButton("+ Thêm thú cưng", COLOR_LIGHT_BLUE, COLOR_BLUE, false);
+        btnThemThuCung.addActionListener(e -> moThemThuCung());
 
         JPanel petInput = new JPanel(new BorderLayout(6, 0));
         petInput.setOpaque(false);
         petInput.add(cboThuCung, BorderLayout.CENTER);
         petInput.add(btnThemThuCung, BorderLayout.EAST);
 
-        addField(form, "Thú cưng *", petInput, row++, 2);
+        addField(form, "Thú cưng * (chỉ hiển thị thú cưng của khách đang chọn)", petInput, row++, 2);
 
         cboDichVu = new JComboBox<>();
         cboThoSpa = new JComboBox<>();
@@ -234,13 +206,23 @@ public class LichHenPanel extends JPanel {
         lblGiaDuKien.setFont(new Font("Segoe UI", Font.PLAIN, 11));
         lblGiaDuKien.setForeground(COLOR_MUTED);
         addField(form, "Nguồn đặt lịch", cboNguonDat, row, 1);
-        addField(form, "Giá trị dự kiến", lblGiaDuKien, row++, 1);
+        addField(form, "Giá dự kiến", lblGiaDuKien, row++, 1);
+
+        lblThoiLuong = new JLabel("--");
+        lblThoiLuong.setFont(new Font("Segoe UI", Font.PLAIN, 11));
+        lblThoiLuong.setForeground(COLOR_MUTED);
+        lblKetThucDuKien = new JLabel("--");
+        lblKetThucDuKien.setFont(new Font("Segoe UI", Font.PLAIN, 11));
+        lblKetThucDuKien.setForeground(COLOR_MUTED);
+        addField(form, "Thời lượng dự kiến", lblThoiLuong, row, 1);
+        addField(form, "Kết thúc dự kiến", lblKetThucDuKien, row++, 1);
 
         txtGhiChu = createPlaceholderTextField("Ví dụ: Bé hơi nhát nước, cần thao tác nhẹ nhàng...");
         addField(form, "Ghi chú đặc biệt từ khách", txtGhiChu, row++, 2);
 
         cboDichVu.addActionListener(e -> capNhatGiaDuKien());
         cboThuCung.addActionListener(e -> capNhatGiaDuKien());
+        cboGioHen.addActionListener(e -> capNhatGiaDuKien());
 
         // Panel chứa dấu tick và nội dung ghi chú
         JPanel notePanel = new JPanel(new BorderLayout(2, 0));
@@ -270,6 +252,7 @@ public class LichHenPanel extends JPanel {
         	    true
         	);
 
+		btnLuuLich = btnXacNhan;
         	btnXacNhan.addActionListener(e -> themLichHen());
 
         // Panel chứa nút
@@ -307,21 +290,20 @@ public class LichHenPanel extends JPanel {
         card.setBorder(new EmptyBorder(17, 16, 16, 16));
         JPanel header = new JPanel(new BorderLayout(0, 10));
         header.setOpaque(false);
-        JLabel title = new JLabel("Tra cứu lịch hẹn theo SĐT");
+        JLabel title = new JLabel("Tra cứu lịch hẹn");
         title.setFont(new Font("Segoe UI", Font.BOLD, 15));
         title.setForeground(COLOR_TEXT);
         JLabel sub = new JLabel("Tìm lịch để dời, hủy hoặc tiếp nhận khách đã hẹn");
         sub.setFont(new Font("Segoe UI", Font.PLAIN, 11));
         sub.setForeground(COLOR_MUTED);
-        txtTimLichTheoSdt = createPlaceholderTextField("SĐT 10 số, bắt đầu bằng 0");
-        txtTimLichTheoSdt.setToolTipText("Nhập đúng 10 chữ số, ví dụ 0908000001");
-        gioiHanNhapSoDienThoai(txtTimLichTheoSdt);
+        txtTimLich = createPlaceholderTextField("Mã lịch, mã KH, tên, SĐT hoặc tên thú cưng");
+        txtTimLich.setToolTipText("Để trống rồi bấm Tìm lịch để xem lịch hôm nay");
         JButton btnTim = createButton("Tìm lịch", COLOR_LIGHT_BLUE, COLOR_BLUE, false);
-        txtTimLichTheoSdt.addActionListener(e -> traCuuLichTheoSdt());
-        btnTim.addActionListener(e -> traCuuLichTheoSdt());
+        txtTimLich.addActionListener(e -> traCuuLich());
+        btnTim.addActionListener(e -> traCuuLich());
         JPanel row = new JPanel(new BorderLayout(6, 0));
         row.setOpaque(false);
-        row.add(txtTimLichTheoSdt, BorderLayout.CENTER);
+        row.add(txtTimLich, BorderLayout.CENTER);
         row.add(btnTim, BorderLayout.EAST);
         JPanel captions = new JPanel();
         captions.setOpaque(false);
@@ -345,17 +327,16 @@ public class LichHenPanel extends JPanel {
         return card;
     }
 
-    private void traCuuLichTheoSdt() {
-        String phone = getPlaceholderFieldValue(txtTimLichTheoSdt);
-        if (phone.isEmpty()) {
-            hienThiGoiYTimLich();
-            return; // Không coi placeholder là dữ liệu người dùng.
-        }
+    /** Tra cứu theo mã lịch, mã KH, tên, SĐT hoặc tên thú cưng; để trống thì xem lịch hôm nay. */
+    private void traCuuLich() {
+        String keyword = getPlaceholderFieldValue(txtTimLich);
         try {
-            List<LichHen> list = lichHenService.traCuuTheoSoDienThoai(phone);
+            List<LichHen> list = lichHenService.traCuu(keyword);
             danhSachLichPanel.removeAll();
             if (list.isEmpty()) {
-                JLabel empty = new JLabel("Không tìm thấy lịch hẹn cho số điện thoại này.");
+                JLabel empty = new JLabel(keyword.isEmpty()
+                        ? "Hôm nay chưa có lịch hẹn nào."
+                        : "Không tìm thấy lịch hẹn phù hợp.");
                 empty.setForeground(COLOR_MUTED);
                 danhSachLichPanel.add(empty);
             } else {
@@ -366,38 +347,9 @@ public class LichHenPanel extends JPanel {
             }
             danhSachLichPanel.revalidate();
             danhSachLichPanel.repaint();
-        } catch (IllegalArgumentException ex) {
-            showWarning(ex.getMessage());
         } catch (SQLException ex) {
             showError("Không thể tra cứu lịch hẹn: " + ex.getMessage());
         }
-    }
-
-    /** Chỉ nhận 0-10 chữ số; vẫn cho phép placeholder hiển thị khi ô trống. */
-    private void gioiHanNhapSoDienThoai(JTextField field) {
-        javax.swing.text.AbstractDocument doc =
-                (javax.swing.text.AbstractDocument) field.getDocument();
-        doc.setDocumentFilter(new javax.swing.text.DocumentFilter() {
-            @Override
-            public void replace(FilterBypass fb, int offset, int length, String text,
-                    javax.swing.text.AttributeSet attrs)
-                    throws javax.swing.text.BadLocationException {
-                String old = fb.getDocument().getText(0, fb.getDocument().getLength());
-                String next = old.substring(0, offset) + (text == null ? "" : text)
-                        + old.substring(offset + length);
-                Object placeholder = field.getClientProperty("placeholder");
-                if ((placeholder != null && next.equals(placeholder.toString()))
-                        || next.matches("[0-9]{0,10}")) {
-                    super.replace(fb, offset, length, text, attrs);
-                }
-            }
-            @Override
-            public void insertString(FilterBypass fb, int offset, String text,
-                    javax.swing.text.AttributeSet attrs)
-                    throws javax.swing.text.BadLocationException {
-                replace(fb, offset, 0, text, attrs);
-            }
-        });
     }
 
     /** Tạo ô chọn ngày bằng popup lịch; người dùng không thể gõ ngày thủ công. */
@@ -556,10 +508,12 @@ public class LichHenPanel extends JPanel {
         JLabel label = new JLabel(labelText);
         label.setFont(new Font("Segoe UI", Font.BOLD, 11));
         label.setForeground(new Color(78, 96, 122));
+        label.setAlignmentX(Component.LEFT_ALIGNMENT);
         field.add(label);
         field.add(Box.createVerticalStrut(5));
         if (input instanceof JComponent) {
             JComponent component = (JComponent) input;
+            component.setAlignmentX(Component.LEFT_ALIGNMENT);
             component.setFont(new Font("Segoe UI", Font.PLAIN, 12));
             if (component instanceof JComboBox<?>) styleCombo((JComboBox<?>) component);
             if (component instanceof JLabel) component.setBorder(new EmptyBorder(8, 9, 8, 9));
@@ -662,46 +616,143 @@ public class LichHenPanel extends JPanel {
         }
     }
 
+    private Window cuaSoCha() {
+        return SwingUtilities.getWindowAncestor(this);
+    }
+
+    /** Tìm theo mã, SĐT hoặc họ tên. Một kết quả: chọn luôn; không có hoặc nhiều kết quả: mở danh sách để chọn/thêm. */
     private void timKhachHang() {
         String keyword = getPlaceholderFieldValue(txtKhachHang);
         if (keyword.isEmpty()) {
-            showWarning("Vui lòng nhập số điện thoại hoặc mã khách hàng.");
+            showWarning("Vui lòng nhập số điện thoại, mã hoặc họ tên khách hàng.");
             return;
         }
+        boQuaKhachHangDangChon(); // không giữ dữ liệu của khách trước đó khi đang tìm người khác
         try {
-            khachHangDangChon = khachHangService.timKhachHangTheoMaHoacSDT(keyword);
-            if (khachHangDangChon == null) {
-                lblThongTinKhach.setText("Không tìm thấy khách hàng. Vui lòng kiểm tra lại.");
-                cboThuCung.removeAllItems();
-                showWarning("Không tìm thấy khách hàng phù hợp.");
+            List<KhachHang> ketQua = khachHangService.timKiemKhachHang(keyword);
+            if (ketQua.size() == 1) {
+                chonKhachHang(ketQua.get(0));
                 return;
             }
-            lblThongTinKhach.setText(khachHangDangChon.getHoTen() + "  •  " + khachHangDangChon.getSoDienThoai());
-            cboThuCung.removeAllItems();
-            List<ThuCung> pets = lichHenDAO.layThuCungTheoKhachHang(khachHangDangChon.getMaKH());
-            for (ThuCung pet : pets) {
-                cboThuCung.addItem(new ComboItem<>(pet, pet.getTenThuCung() + " - " + pet.getLoaiThuCung()));
-            }
-            if (pets.isEmpty()) showWarning("Khách hàng chưa có thú cưng. Vui lòng thêm thú cưng trước khi đặt lịch.");
+            TimKhachHangDialog dialog = new TimKhachHangDialog(cuaSoCha(), khachHangService, keyword);
+            dialog.setVisible(true);
+            KhachHang chon = dialog.getKhachHangDaChon();
+            if (chon != null) chonKhachHang(chon);
         } catch (Exception ex) {
             showError("Lỗi tìm khách hàng: " + ex.getMessage());
         }
     }
 
+    /** Tạo nhanh khách hàng (họ tên bắt buộc, SĐT không bắt buộc) rồi chọn luôn khách vừa tạo. */
+    private void moThemKhachHang() {
+        ThemKhachHangDialog dialog = new ThemKhachHangDialog(cuaSoCha(), khachHangService,
+                getPlaceholderFieldValue(txtKhachHang));
+        dialog.setVisible(true);
+        KhachHang moi = dialog.getKhachHangMoi();
+        if (moi == null) return; // hủy: không đổi lựa chọn hiện tại
+        chonKhachHang(moi);
+    }
+
+    private void boQuaKhachHangDangChon() {
+        khachHangDangChon = null;
+        lblThongTinKhach.setText("Chưa chọn khách hàng");
+        cboThuCung.removeAllItems();
+        capNhatGiaDuKien();
+    }
+
+    /** Đặt khách đang chọn, tải lại danh sách thú cưng của đúng khách này (xóa lựa chọn thú cưng cũ). */
+    private void chonKhachHang(KhachHang kh) {
+        khachHangDangChon = kh;
+        String sdt = kh.getSoDienThoai() == null || kh.getSoDienThoai().isBlank()
+                ? "Chưa có SĐT" : kh.getSoDienThoai();
+        lblThongTinKhach.setText(kh.getHoTen() + "  •  " + sdt + "  •  Mã: " + kh.getMaKH());
+        List<ThuCung> pets = loadThuCung(null);
+        if (pets.isEmpty()) {
+            int chon = JOptionPane.showConfirmDialog(this,
+                    "Khách hàng chưa có thú cưng. Thêm thú cưng ngay?",
+                    "Chưa có thú cưng", JOptionPane.YES_NO_OPTION);
+            if (chon == JOptionPane.YES_OPTION) moThemThuCung();
+        }
+    }
+
+    /** Tải thú cưng của khách đang chọn; tự chọn nếu chỉ có một con hoặc đúng mã vừa tạo. */
+    private List<ThuCung> loadThuCung(String maCanChon) {
+        cboThuCung.removeAllItems();
+        if (khachHangDangChon == null) return new ArrayList<>();
+        try {
+            List<ThuCung> pets = lichHenDAO.layThuCungTheoKhachHang(khachHangDangChon.getMaKH());
+            for (ThuCung pet : pets) {
+                String nhan = pet.getTenThuCung() + " - " + pet.getLoaiThuCung()
+                        + (pet.isChuaBietCanNang() ? " • chưa rõ cân nặng" : "");
+                cboThuCung.addItem(new ComboItem<>(pet, nhan));
+            }
+            cboThuCung.setSelectedIndex(-1);
+            for (int i = 0; i < pets.size(); i++) {
+                if (pets.get(i).getMaThuCung().equals(maCanChon)) cboThuCung.setSelectedIndex(i);
+            }
+            if (maCanChon == null && pets.size() == 1) cboThuCung.setSelectedIndex(0);
+            return pets;
+        } catch (SQLException ex) {
+            showError("Không thể tải danh sách thú cưng: " + ex.getMessage());
+            return new ArrayList<>();
+        }
+    }
+
+    private void moThemThuCung() {
+        if (khachHangDangChon == null) {
+            showWarning("Vui lòng chọn hoặc tạo khách hàng trước khi thêm thú cưng.");
+            return;
+        }
+        ThemThuCungDialog dialog = new ThemThuCungDialog(cuaSoCha(), khachHangDangChon);
+        dialog.setVisible(true);
+        ThuCung moi = dialog.getThuCungMoi();
+        if (moi != null) loadThuCung(moi.getMaThuCung()); // tải lại và tự chọn thú cưng vừa tạo
+    }
+
     private void capNhatGiaDuKien() {
         ComboItem<DichVuSpa> selected = (ComboItem<DichVuSpa>) cboDichVu.getSelectedItem();
-        if (selected == null || selected.value == null || selected.value.getDonGiaCoBan() == null) {
-            lblGiaDuKien.setText("Tự tính theo dịch vụ");
+        ComboItem<ThuCung> pet = (ComboItem<ThuCung>) cboThuCung.getSelectedItem();
+        if (lblGiaDuKien == null) return;
+        if (selected == null || selected.value == null) {
+            lblGiaDuKien.setText("Chọn dịch vụ để xem giá");
+            if (lblThoiLuong != null) { lblThoiLuong.setText("--"); lblKetThucDuKien.setText("--"); }
             return;
         }
         BigDecimal price = selected.value.getDonGiaCoBan();
-        lblGiaDuKien.setText(MONEY_FORMAT.format(price));
+        if (price == null || price.signum() <= 0) {
+            lblGiaDuKien.setText("Sẽ xác nhận khi tiếp nhận");
+        } else if (pet == null || pet.value == null || pet.value.isChuaBietCanNang()) {
+            // Chưa biết cân nặng: chỉ là giá tham khảo, giá chính thức xác nhận khi tiếp nhận.
+            lblGiaDuKien.setText(MONEY_FORMAT.format(price) + " (tham khảo, xác nhận khi tiếp nhận)");
+        } else {
+            lblGiaDuKien.setText(MONEY_FORMAT.format(price));
+        }
+        int phut = selected.value.getThoiLuongPhut();
+        lblThoiLuong.setText(phut > 0 ? phut + " phút" : "--");
+        Object gio = cboGioHen == null ? null : cboGioHen.getSelectedItem();
+        LocalDate ngay = parseNgayYenLang(txtNgayHen == null ? null : txtNgayHen.getText());
+        if (phut > 0 && gio != null && ngay != null) {
+            LocalDateTime ket = LocalDateTime.of(ngay, LocalTime.parse(gio.toString(), TIME_FORMAT)).plusMinutes(phut);
+            lblKetThucDuKien.setText(ket.format(TIME_FORMAT));
+        } else {
+            lblKetThucDuKien.setText("--");
+        }
+    }
+
+    private LocalDate parseNgayYenLang(String value) {
+        try {
+            return value == null ? null : LocalDate.parse(value.trim(), DATE_FORMAT);
+        } catch (Exception ex) {
+            return null;
+        }
     }
 
     private void themLichHen() {
+        if (!btnLuuLich.isEnabled()) return;
+        btnLuuLich.setEnabled(false); // tránh bấm lưu nhiều lần khi đang xử lý
         try {
             if (khachHangDangChon == null) {
-                showWarning("Vui lòng tìm và chọn khách hàng trước.");
+                showWarning("Vui lòng tìm hoặc thêm khách hàng trước.");
                 return;
             }
             ComboItem<ThuCung> petItem = (ComboItem<ThuCung>) cboThuCung.getSelectedItem();
@@ -713,6 +764,7 @@ public class LichHenPanel extends JPanel {
             }
 
             LocalDate date = parseNgay(txtNgayHen.getText());
+            if (date == null) return;
             Object selectedTime = cboGioHen.getSelectedItem();
             if (selectedTime == null) {
                 showWarning("Vui lòng chọn khung giờ hẹn.");
@@ -720,10 +772,6 @@ public class LichHenPanel extends JPanel {
             }
             LocalTime time = LocalTime.parse(selectedTime.toString(), TIME_FORMAT);
             LocalDateTime dateTime = LocalDateTime.of(date, time);
-            if (dateTime.isBefore(LocalDateTime.now())) {
-                showWarning("Thời gian hẹn không được ở trong quá khứ.");
-                return;
-            }
 
             LichHen lichHen = new LichHen();
             lichHen.setThoiGianHen(dateTime);
@@ -736,9 +784,9 @@ public class LichHenPanel extends JPanel {
             String nguon = "Nguồn: " + cboNguonDat.getSelectedItem();
             lichHen.setGhiChu(ghiChu.isEmpty() ? nguon : nguon + ". " + ghiChu);
 
-            boolean inserted = lichHenDAO.themLichHen(lichHen);
+            boolean inserted = lichHenService.datLichHen(lichHen);
             if (!inserted) {
-                showWarning("Thợ Spa đã có lịch tại thời điểm này. Vui lòng chọn giờ hoặc thợ khác.");
+                showWarning("Thợ Spa đã có lịch trùng khoảng thời gian phục vụ này. Vui lòng chọn giờ hoặc thợ khác.");
                 return;
             }
             JOptionPane.showMessageDialog(this, "Đặt lịch Spa thành công!\nMã lịch: " + lichHen.getMaLichHen(),
@@ -755,19 +803,22 @@ public class LichHenPanel extends JPanel {
             }
         } catch (DateTimeParseException ex) {
             showWarning("Ngày hoặc giờ không đúng định dạng. Ngày: dd/MM/yyyy, giờ: HH:mm.");
+        } catch (IllegalArgumentException ex) {
+            showWarning(ex.getMessage()); // lỗi nghiệp vụ: giữ nguyên nội dung form để sửa
         } catch (SQLException ex) {
             showError("Không thể lưu lịch hẹn: " + ex.getMessage());
         } catch (Exception ex) {
             showError("Dữ liệu chưa hợp lệ: " + ex.getMessage());
+        } finally {
+            btnLuuLich.setEnabled(true);
         }
     }
 
-    /** Refresh ket qua tim kiem, khong tu dong lo lich cua moi khach. */
+    /** Làm mới kết quả tìm kiếm hiện tại; không tự hiện lịch của mọi khách khi chưa tìm. */
     private void loadLichHenTheoNgay(LocalDate ngay) {
         if (danhSachLichPanel == null) return;
-        if (txtTimLichTheoSdt != null
-                && getPlaceholderFieldValue(txtTimLichTheoSdt).matches("0[0-9]{9}")) {
-            traCuuLichTheoSdt();
+        if (txtTimLich != null && !getPlaceholderFieldValue(txtTimLich).isEmpty()) {
+            traCuuLich();
         } else {
             hienThiGoiYTimLich();
         }
@@ -776,7 +827,7 @@ public class LichHenPanel extends JPanel {
     private void hienThiGoiYTimLich() {
         if (danhSachLichPanel == null) return;
         danhSachLichPanel.removeAll();
-        JLabel hint = new JLabel("Nhập SĐT 10 chữ số để xem lịch hẹn.");
+        JLabel hint = new JLabel("<html>Nhập mã lịch, mã KH, tên, SĐT hoặc tên thú cưng; để trống rồi bấm Tìm lịch để xem lịch hôm nay.</html>");
         hint.setFont(new Font("Segoe UI", Font.PLAIN, 12));
         hint.setForeground(COLOR_MUTED);
         hint.setBorder(new EmptyBorder(20, 4, 10, 4));
@@ -790,7 +841,8 @@ public class LichHenPanel extends JPanel {
         item.setLayout(new BorderLayout(8, 4));
         item.setBorder(new EmptyBorder(10, 10, 10, 10));
 
-        JLabel time = new JLabel(lh.getThoiGianHen().format(TIME_FORMAT));
+        JLabel time = new JLabel(lh.getThoiGianHen().format(DATE_FORMAT) + "  " + lh.getThoiGianHen().format(TIME_FORMAT)
+                + "  •  " + lh.getMaLichHen());
         time.setFont(new Font("Segoe UI", Font.BOLD, 12));
         time.setForeground(COLOR_TEXT);
 
@@ -905,14 +957,18 @@ public class LichHenPanel extends JPanel {
         if (xacNhan == JOptionPane.YES_OPTION) onTiepNhan.accept(lich);
     }
 
-    /** Chỉ hủy khi lịch chưa tiếp nhận/chưa thanh toán. */
+    /** Chỉ hủy khi lịch chưa tiếp nhận/chưa thanh toán; bắt buộc ghi lý do (khách hủy, vắng hẹn, ...). */
     private void huyLichHen(LichHen lich) {
-        int xacNhan = JOptionPane.showConfirmDialog(this,
-                "Bạn có chắc muốn hủy lịch hẹn " + lich.getMaLichHen() + "?",
-                "Xác nhận hủy lịch", JOptionPane.YES_NO_OPTION);
-        if (xacNhan != JOptionPane.YES_OPTION) return;
+        String lyDo = JOptionPane.showInputDialog(this,
+                "Hủy lịch hẹn " + lich.getMaLichHen() + ".\nNhập lý do (ví dụ: khách hủy, vắng hẹn):",
+                "Xác nhận hủy lịch", JOptionPane.QUESTION_MESSAGE);
+        if (lyDo == null) return;
+        if (lyDo.isBlank()) {
+            showWarning("Vui lòng nhập lý do hủy lịch.");
+            return;
+        }
         try {
-            if (!lichHenDAO.huyLichHen(lich.getMaLichHen())) {
+            if (!lichHenService.huyLichHen(lich.getMaLichHen(), lyDo)) {
                 showWarning("Lịch đã thay đổi hoặc được tiếp nhận. Vui lòng tải lại.");
             }
             loadLichHenTheoNgay(parseNgay(txtNgayLich.getText()));

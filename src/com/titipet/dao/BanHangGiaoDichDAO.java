@@ -467,15 +467,38 @@ public class BanHangGiaoDichDAO {
                 if (!rs.next()) throw new SQLException("Thợ Spa không hợp lệ hoặc đã ngừng làm việc.");
             }
         }
+        // Kiểm tra lại khả năng phục vụ ngay trong transaction thanh toán: thợ có thể đã được
+        // đặt lịch khác, hoặc dịch vụ/thợ/thời lượng thực tế khác với lịch hẹn ban đầu.
+        String maLichBoQua = (c.maLichHen() == null || c.maLichHen().isBlank()) ? null : c.maLichHen();
+        if (LichHenDAO.coTrungLich(con, c.maNVThoSpa(), c.thoiGianHen(), c.thoiGianKetThuc(), maLichBoQua, true))
+            throw new SQLException("Thợ Spa đã có lịch trùng khung giờ "
+                    + c.thoiGianHen().toLocalTime() + " - " + c.thoiGianKetThuc().toLocalTime()
+                    + ". Vui lòng chọn thợ hoặc giờ khác.");
+        // Cân nặng thực tế bổ sung hồ sơ nếu thú cưng chưa có cân nặng (không ghi đè số đã biết).
+        try (PreparedStatement ps = con.prepareStatement("""
+                UPDATE dbo.ThuCung SET canNang = ?
+                WHERE maThuCung = ? AND maKH = ? AND canNang IS NULL
+                """)) {
+            ps.setBigDecimal(1, c.canNangThucTe());
+            ps.setString(2, c.maThuCung());
+            ps.setString(3, c.maKH());
+            ps.executeUpdate();
+        }
         String ghiChu = "Tiếp nhận: " + c.tinhTrangLong()
                 + "; cân nặng " + c.canNangThucTe() + " kg"
                 + (c.ghiChu().isBlank() ? "" : "; " + c.ghiChu());
-        if (c.maLichHen() != null && !c.maLichHen().isBlank()) {
+        if (maLichBoQua != null) {
+            // Giữ nguyên giờ hẹn (thoiGianHen) và ghi chú đặt lịch; nếu dịch vụ/thợ thực tế khác dự kiến
+            // thì ghi lại giá trị đặt trước vào ghiChu để đối chiếu (vế phải UPDATE dùng giá trị cũ).
             String sql = """
                 UPDATE dbo.LichHen
                 SET trangThai = 'DA_TIEP_NHAN', maDichVu = ?, maNVThoSpa = ?,
                     thoiGianKetThuc = ?,
-                    ghiChu = LEFT(CONCAT(COALESCE(ghiChu, N''), N' | ', ?), 1000)
+                    ghiChu = LEFT(CONCAT(COALESCE(ghiChu, N''),
+                        CASE WHEN maDichVu <> ? THEN CONCAT(N' | Dịch vụ đặt trước: ', maDichVu) ELSE N'' END,
+                        CASE WHEN maNVThoSpa IS NOT NULL AND maNVThoSpa <> ?
+                             THEN CONCAT(N' | Thợ đặt trước: ', maNVThoSpa) ELSE N'' END,
+                        N' | ', ?), 1000)
                 WHERE maLichHen = ? AND maKH = ? AND maThuCung = ?
                   AND trangThai = 'CHO_TIEP_NHAN'
                 """;
@@ -483,16 +506,19 @@ public class BanHangGiaoDichDAO {
                 ps.setString(1, c.dichVu().get(0).maDichVu());
                 ps.setString(2, c.maNVThoSpa());
                 ps.setTimestamp(3, Timestamp.valueOf(c.thoiGianKetThuc()));
-                ps.setNString(4, ghiChu);
-                ps.setString(5, c.maLichHen());
-                ps.setString(6, c.maKH());
-                ps.setString(7, c.maThuCung());
+                ps.setString(4, c.dichVu().get(0).maDichVu());
+                ps.setString(5, c.maNVThoSpa());
+                ps.setNString(6, ghiChu);
+                ps.setString(7, c.maLichHen());
+                ps.setString(8, c.maKH());
+                ps.setString(9, c.maThuCung());
                 if (ps.executeUpdate() != 1)
                     throw new SQLException("Lịch hẹn đã được tiếp nhận, hủy hoặc không đúng khách hàng.");
             }
             return c.maLichHen();
         }
-        // Khách vãng lai: tạo lịch mới trong cùng transaction, không tạo phiếu treo.
+        // Khách đến trực tiếp (không đặt trước): tạo bản ghi công việc Spa trong cùng transaction,
+        // đánh dấu rõ trong ghiChu để phân biệt với lịch đặt trước, không tạo phiếu treo.
         String maLich = "LH" + UUID.randomUUID().toString().replace("-", "")
                 .substring(0, 18).toUpperCase();
         String sql = """
@@ -509,7 +535,7 @@ public class BanHangGiaoDichDAO {
             ps.setString(5, c.maThuCung());
             ps.setString(6, c.dichVu().get(0).maDichVu());
             ps.setString(7, c.maNVThoSpa());
-            ps.setNString(8, ghiChu);
+            ps.setNString(8, "Khách đến trực tiếp (không đặt trước). " + ghiChu);
             ps.executeUpdate();
         }
         return maLich;

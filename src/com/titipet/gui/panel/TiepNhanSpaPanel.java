@@ -27,8 +27,11 @@ import java.util.List;
 import com.titipet.bus.KhachHangService;
 import com.titipet.entity.KhachHang;
 import com.titipet.entity.ThuCung;
-import com.titipet.gui.dialog.ThemKhachHangDialog;
+import com.titipet.bus.ChuyenLichHenTiepNhanService;
+import com.titipet.bus.LichHenService;
+import com.titipet.bus.ThuCungService;
 import com.titipet.gui.dialog.ThemThuCungDialog;
+import com.titipet.gui.dialog.TimKhachHangDialog;
 
 
 
@@ -36,10 +39,14 @@ public class TiepNhanSpaPanel extends JPanel {
 	private final LichHenDAO lichHenDAO = new LichHenDAO();
 	private final DichVuSpaDAO dichVuSpaDAO = new DichVuSpaDAO();
 	private final TiepNhanService tiepNhanService = new TiepNhanService();
-	
+
 	private final KhachHangService khachHangService = new KhachHangService();
 
 	// Khách hàng và thú cưng của khách vãng lai đang tiếp nhận
+	private final LichHenService lichHenService = new LichHenService();
+	private final ThuCungService thuCungService = new ThuCungService();
+	/** Ghi chú đặt lịch được kế thừa vào ô ghi chú; dùng để không ghi lặp lại vào lịch khi tiếp nhận. */
+	private String ghiChuDatLichGoc = "";
 	private KhachHang khachVangLaiDangChon;
 	private ThuCung thuCungVangLaiDangChon;
 
@@ -74,7 +81,7 @@ public class TiepNhanSpaPanel extends JPanel {
     private JTextField txtCanNang, txtTinhTrangKhac;
     private JTextArea txtGhiChu;
     private JLabel lblGioTra, lblGiaDichVu, lblPhuThu, lblTongTien;
-    
+
     private Consumer<TiepNhanSpaContext> onLapHoaDon;
 
     public void setOnLapHoaDon(Consumer<TiepNhanSpaContext> callback) {
@@ -206,7 +213,7 @@ public class TiepNhanSpaPanel extends JPanel {
         JLabel sub=new JLabel("Một thú cưng • Một nhân viên phụ trách • Nhiều dịch vụ");
         sub.setFont(new Font("Segoe UI",Font.PLAIN,9)); sub.setForeground(MUTED);
         titleGroup.add(title); titleGroup.add(sub);
-        JButton guest=button("+ Khách vãng lai",LIGHT_BLUE,BLUE);
+        JButton guest=button("+ Khách đến trực tiếp",LIGHT_BLUE,BLUE);
         guest.addActionListener(e->moKhachVangLai());
         header.add(titleGroup,BorderLayout.CENTER); header.add(guest,BorderLayout.EAST);
 
@@ -318,7 +325,7 @@ public class TiepNhanSpaPanel extends JPanel {
             txtTinhTrangKhac.requestFocus();
             capNhatGiaVaGioTra();
         });
-        
+
      // Thêm 4 radio vào panel
         conditions.add(radBinhThuong);
         conditions.add(radRoiLong);
@@ -334,14 +341,14 @@ public class TiepNhanSpaPanel extends JPanel {
         // Hiển thị 4 radio button
         g.gridy = 6;
         form.add(conditions, g);
-        
+
         txtTinhTrangKhac.setText("");
         capNhatGiaVaGioTra();
-        JPanel other=new JPanel(new BorderLayout(6,0)); 
+        JPanel other=new JPanel(new BorderLayout(6,0));
         other.setOpaque(false);
-        other.add(new JLabel("Mô tả khác:"),BorderLayout.WEST); 
+        other.add(new JLabel("Mô tả khác:"),BorderLayout.WEST);
         other.add(txtTinhTrangKhac,BorderLayout.CENTER);
-        g.gridy=7; 
+        g.gridy=7;
         form.add(other,g);
 
         cboThoSpa=new JComboBox<>();
@@ -384,7 +391,7 @@ public class TiepNhanSpaPanel extends JPanel {
         JButton reject = button("× Từ chối dịch vụ",
         	    new Color(255,239,240), RED);
         JButton invoice=button("→ Tạo hóa đơn",BLUE,Color.WHITE);
-        reject.addActionListener(e->tuChoiDichVu()); 
+        reject.addActionListener(e->tuChoiDichVu());
         invoice.addActionListener(e -> {
             if (onLapHoaDon != null) {
                 taoHoaDon();
@@ -448,8 +455,8 @@ public class TiepNhanSpaPanel extends JPanel {
         JButton status=button("Chờ",new Color(255,244,229),new Color(190,119,20));
         status.setFont(new Font("Segoe UI",Font.BOLD,9)); status.setBorder(new EmptyBorder(4,6,4,6));
         status.addActionListener(e->chonLichHen(lh));
-//        item.add(icon,BorderLayout.WEST); 
-        item.add(info,BorderLayout.CENTER); 
+//        item.add(icon,BorderLayout.WEST);
+        item.add(info,BorderLayout.CENTER);
         item.add(status,BorderLayout.EAST);
         item.setCursor(new Cursor(Cursor.HAND_CURSOR));
         item.addMouseListener(new java.awt.event.MouseAdapter(){
@@ -484,8 +491,8 @@ public class TiepNhanSpaPanel extends JPanel {
             }
         }catch(SQLException ex){showError("Không thể tải dữ liệu tiếp nhận: "+ex.getMessage());}
     }
-    
-    
+
+
     private void hienThiDanhSachCho(){
         danhSachKhachPanel.removeAll();
         if(danhSachCho.isEmpty()){
@@ -509,7 +516,7 @@ public class TiepNhanSpaPanel extends JPanel {
 
     private void chonLichHen(LichHen lh) {
         if (lh == null) return;
-        
+
      // Xóa dữ liệu khách vãng lai đang tiếp nhận
         khachVangLaiDangChon = null;
         thuCungVangLaiDangChon = null;
@@ -532,15 +539,15 @@ public class TiepNhanSpaPanel extends JPanel {
         lblMaLich.setText(lh.getMaLichHen());
         lblGioHen.setText("Giờ hẹn: " + lh.getThoiGianHen().format(TIME));
 
+        // Chưa biết cân nặng thì để trống, nhân viên phải cân và nhập khi tiếp nhận.
         txtCanNang.setText(
-                lh.getThuCung() == null
+                lh.getThuCung() == null || lh.getThuCung().isChuaBietCanNang()
                         ? ""
                         : String.valueOf(lh.getThuCung().getCanNang())
         );
 
-        txtGhiChu.setText(
-                lh.getGhiChu() == null ? "" : lh.getGhiChu()
-        );
+        ghiChuDatLichGoc = lh.getGhiChu() == null ? "" : lh.getGhiChu();
+        txtGhiChu.setText(ghiChuDatLichGoc);
 
         // Bỏ chọn toàn bộ dịch vụ cũ
         for (JCheckBox cb : danhSachCheckBoxDichVu) {
@@ -577,53 +584,100 @@ public class TiepNhanSpaPanel extends JPanel {
         capNhatGiaVaGioTra();
     }
 
+    /**
+     * Khách đến trực tiếp: tìm khách cũ hoặc tạo mới, kiểm tra khách có lịch hẹn hôm nay chưa,
+     * rồi chọn thú cưng cũ hoặc thêm mới. Không cần đặt lịch trước và không nhập lại SĐT.
+     */
     private void moKhachVangLai() {
-
-        // Mở dialog thêm khách hàng
         Window owner = SwingUtilities.getWindowAncestor(this);
-
-        ThemKhachHangDialog dialog =
-                new ThemKhachHangDialog(
-                        owner instanceof Frame ? (Frame) owner : null,
-                        khachHangService
-                );
-
-        dialog.setLocationRelativeTo(this);
-        dialog.setVisible(true);
-
-        // Dialog đóng thì tiếp tục lấy thông tin khách
-        String sdt = JOptionPane.showInputDialog(
-                this,
-                "Nhập lại SĐT khách hàng vừa tạo:",
-                "Xác nhận khách hàng",
-                JOptionPane.QUESTION_MESSAGE
-        );
-
-        if (sdt == null || sdt.trim().isEmpty()) {
-            return;
-        }
-
-        KhachHang khachHang;
+        TimKhachHangDialog timDialog = new TimKhachHangDialog(owner, khachHangService, null);
+        timDialog.setVisible(true);
+        KhachHang khachHang = timDialog.getKhachHangDaChon();
+        if (khachHang == null) return; // hủy: giữ nguyên phiếu đang thao tác
 
         try {
-            khachHang = khachHangService.timKhachHangTheoMaHoacSDT(
-                    sdt.trim()
-            );
-
-        } catch (Exception ex) {
-            showError("Không tìm thấy khách hàng:\n" + ex.getMessage());
+            int ketQua = hoiTiepNhanTheoLichDaDat(khachHang);
+            if (ketQua != 0) return; // đã chuyển sang tiếp nhận theo lịch hoặc người dùng hủy
+        } catch (SQLException ex) {
+            showError("Không thể kiểm tra lịch hẹn của khách: " + ex.getMessage());
             return;
         }
 
-        if (khachHang == null) {
-            showWarning("Không tìm thấy khách hàng vừa tạo.");
-            return;
-        }
-
-        // Mở dialog thêm thú cưng
-        moDialogThemThuCung(khachHang);
+        ThuCung thuCung = chonThuCungCuaKhach(khachHang);
+        if (thuCung == null) return; // hủy chọn/tạo thú cưng: không tiếp tục khi thiếu dữ liệu
+        batDauTiepNhanTrucTiep(khachHang, thuCung);
     }
-    
+
+    /**
+     * Nếu khách đã đặt lịch hôm nay thì cho tiếp nhận theo lịch đó để không tạo bản ghi trùng.
+     * @return 0: tiếp tục tiếp nhận trực tiếp; 1: đã nạp lịch hẹn; -1: hủy thao tác
+     */
+    private int hoiTiepNhanTheoLichDaDat(KhachHang khachHang) throws SQLException {
+        List<LichHen> lichHomNay = lichHenService.layLichChoHomNayCuaKhach(khachHang.getMaKH());
+        if (lichHomNay.isEmpty()) return 0;
+        final String khongTheoLich = "Không, tiếp nhận trực tiếp (không theo lịch)";
+        List<Object> luaChon = new ArrayList<>();
+        for (LichHen lh : lichHomNay) {
+            luaChon.add(lh.getThoiGianHen().format(TIME) + " • " + lh.getThuCung().getTenThuCung()
+                    + " • " + lh.getDichVu().getTenDichVu() + " • " + lh.getMaLichHen());
+        }
+        luaChon.add(khongTheoLich);
+        Object chon = JOptionPane.showInputDialog(this,
+                "Khách này có lịch hẹn hôm nay chưa tiếp nhận.\nChọn lịch để tiếp nhận theo lịch hẹn:",
+                "Khách đã đặt lịch", JOptionPane.QUESTION_MESSAGE, null,
+                luaChon.toArray(), luaChon.get(0));
+        if (chon == null) return -1;
+        int idx = luaChon.indexOf(chon);
+        if (idx < 0 || idx >= lichHomNay.size()) return 0;
+        try {
+            napLichHenDaDat(lichHomNay.get(idx));
+        } catch (IllegalArgumentException ex) {
+            showWarning(ex.getMessage());
+            return -1;
+        }
+        return 1;
+    }
+
+    /** Cho chọn thú cưng của đúng khách này hoặc thêm mới; trả null nếu hủy. */
+    private ThuCung chonThuCungCuaKhach(KhachHang khachHang) {
+        List<ThuCung> pets;
+        try {
+            pets = thuCungService.layTheoKhachHang(khachHang.getMaKH());
+        } catch (Exception ex) {
+            showError("Không thể tải thú cưng của khách: " + ex.getMessage());
+            return null;
+        }
+        if (pets.isEmpty()) {
+            showWarning("Khách hàng " + khachHang.getHoTen() + " chưa có thú cưng. Vui lòng thêm hồ sơ thú cưng.");
+            return moDialogThemThuCung(khachHang);
+        }
+        final String themMoi = "+ Thêm thú cưng mới...";
+        List<Object> luaChon = new ArrayList<>();
+        for (ThuCung pet : pets) {
+            luaChon.add(pet.getTenThuCung() + " • " + pet.getLoaiThuCung()
+                    + (pet.isChuaBietCanNang() ? " • chưa rõ cân nặng" : " • " + pet.getCanNang() + " kg")
+                    + " • " + pet.getMaThuCung());
+        }
+        luaChon.add(themMoi);
+        Object chon = JOptionPane.showInputDialog(this,
+                "Chọn thú cưng của " + khachHang.getHoTen() + ":",
+                "Chọn thú cưng", JOptionPane.QUESTION_MESSAGE, null,
+                luaChon.toArray(), luaChon.get(0));
+        if (chon == null) return null;
+        int idx = luaChon.indexOf(chon);
+        if (idx < 0 || idx >= pets.size()) return moDialogThemThuCung(khachHang);
+        return pets.get(idx);
+    }
+
+    /** Chuyển sang chế độ khách đến trực tiếp với khách và thú cưng đã chọn (đã thuộc đúng khách). */
+    private void batDauTiepNhanTrucTiep(KhachHang khachHang, ThuCung thuCung) {
+        khachVangLaiDangChon = khachHang;
+        thuCungVangLaiDangChon = thuCung;
+        khachVangLai = true;
+        lichHenDangChon = null;
+        hienThiKhachVangLai(khachHang, thuCung);
+    }
+
     private void hienThiKhachVangLai(
             KhachHang khachHang,
             ThuCung thuCung
@@ -638,11 +692,12 @@ public class TiepNhanSpaPanel extends JPanel {
 
         lblGioHen.setText("Giờ hẹn: Khách trực tiếp");
 
-        // Lấy cân nặng từ hồ sơ thú cưng
+        // Lấy cân nặng từ hồ sơ thú cưng; chưa biết thì để trống để nhân viên cân và nhập
         txtCanNang.setText(
-        	    String.valueOf(thuCung.getCanNang())
+		    thuCung.isChuaBietCanNang() ? "" : String.valueOf(thuCung.getCanNang())
         	);
 
+        ghiChuDatLichGoc = "";
         txtGhiChu.setText(
                 thuCung.getGhiChu() == null
                         ? ""
@@ -661,36 +716,15 @@ public class TiepNhanSpaPanel extends JPanel {
 
         capNhatGiaVaGioTra();
     }
-    
-    private void moDialogThemThuCung(KhachHang khachHang) {
 
+    /** Mở dialog thêm thú cưng cho khách; trả thú cưng vừa tạo, hoặc null nếu hủy. */
+    private ThuCung moDialogThemThuCung(KhachHang khachHang) {
         Window owner = SwingUtilities.getWindowAncestor(this);
-
-        ThemThuCungDialog dialog =
-                new ThemThuCungDialog(owner, khachHang);
-
+        ThemThuCungDialog dialog = new ThemThuCungDialog(owner, khachHang);
         dialog.setVisible(true);
-
-        // Lấy thú cưng vừa được thêm
-        ThuCung thuCung = dialog.getThuCungMoi();
-
-        // Người dùng đóng dialog hoặc hủy
-        if (thuCung == null) {
-            return;
-        }
-
-        // Lưu thông tin khách vãng lai đang tiếp nhận
-        khachVangLaiDangChon = khachHang;
-        thuCungVangLaiDangChon = thuCung;
-
-        // Chuyển sang chế độ khách vãng lai
-        khachVangLai = true;
-        lichHenDangChon = null;
-
-        // Hiển thị thông tin trên phiếu
-        hienThiKhachVangLai(khachHang, thuCung);
+        return dialog.getThuCungMoi();
     }
-    
+
     private List<DichVuSpa> layDichVuDuocChon() {
         List<DichVuSpa> ketQua = new ArrayList<>();
 
@@ -777,20 +811,38 @@ public class TiepNhanSpaPanel extends JPanel {
 
         return BigDecimal.ZERO;
     }
-    
+
+    /**
+     * Từ chối dịch vụ trước khi thanh toán. Lịch hẹn bị hủy kèm lý do (DB);
+     * khách vãng lai chưa có lịch/hóa đơn nên chỉ đóng phiếu tiếp nhận.
+     */
     private void tuChoiDichVu(){
-        if(khachVangLai||lichHenDangChon==null){
-            showWarning("Chức năng từ chối khách vãng lai chưa được kết nối lưu phiếu."); return;
+        if(!khachVangLai&&lichHenDangChon==null){
+            showWarning("Chưa chọn lịch hẹn hoặc khách cần từ chối."); return;
         }
         String reason=JOptionPane.showInputDialog(this,"Nhập lý do từ chối dịch vụ:",
                 "Từ chối dịch vụ",JOptionPane.WARNING_MESSAGE);
         if(reason==null)return;
         if(reason.trim().isEmpty()){showWarning("Vui lòng nhập lý do từ chối.");return;}
-        int confirm=JOptionPane.showConfirmDialog(this,"Xác nhận từ chối dịch vụ?\nLý do: "+reason,
+        int confirm=JOptionPane.showConfirmDialog(this,"Xác nhận từ chối dịch vụ?\nLý do: "+reason
+                +(khachVangLai?"":"\nLịch hẹn sẽ bị hủy."),
                 "Xác nhận từ chối",JOptionPane.YES_NO_OPTION,JOptionPane.WARNING_MESSAGE);
-        if(confirm==JOptionPane.YES_OPTION){
-            showWarning("Đã ghi nhận lý do trên giao diện:\n"+reason+
-                    "\n\nChưa lưu database. Cần bổ sung trạng thái TU_CHOI và DAO xử lý.");
+        if(confirm!=JOptionPane.YES_OPTION)return;
+        try{
+            if(!khachVangLai){
+                if(!new com.titipet.bus.ChuyenLichHenTiepNhanService()
+                        .tuChoiTiepNhan(lichHenDangChon.getMaLichHen(),reason)){
+                    showWarning("Lịch đã được tiếp nhận hoặc hủy trước đó. Vui lòng làm mới.");
+                    taiDuLieu(); return;
+                }
+            }
+            JOptionPane.showMessageDialog(this,"Đã ghi nhận từ chối dịch vụ.","Thông báo",
+                    JOptionPane.INFORMATION_MESSAGE);
+            taiDuLieu();
+        }catch(IllegalArgumentException ex){
+            showWarning(ex.getMessage());
+        }catch(SQLException ex){
+            showError("Không thể lưu từ chối dịch vụ: "+ex.getMessage());
         }
     }
 
@@ -806,15 +858,24 @@ public class TiepNhanSpaPanel extends JPanel {
                     throw new IllegalArgumentException("Vui lòng thêm khách và thú cưng trước.");
                 maKH = khachVangLaiDangChon.getMaKH();
                 maPet = thuCungVangLaiDangChon.getMaThuCung();
+                // Kiểm tra tại tầng dữ liệu: thú cưng phải thuộc đúng khách đang tiếp nhận
+                if (!thuCungService.thuocKhachHang(maPet, maKH))
+                    throw new IllegalArgumentException("Thú cưng không thuộc khách hàng đang tiếp nhận.");
             } else {
                 if (lichHenDangChon == null || lichHenDangChon.getKhachHang() == null
                         || lichHenDangChon.getThuCung() == null)
                     throw new IllegalArgumentException("Vui lòng chọn lịch hẹn hợp lệ.");
-                maKH = lichHenDangChon.getKhachHang().getMaKH();
-                maPet = lichHenDangChon.getThuCung().getMaThuCung();
-                maLich = lichHenDangChon.getMaLichHen();
+                // Đọc lại lịch từ CSDL để không dùng trạng thái cũ (đã tiếp nhận/hủy/chưa đến ngày)
+                LichHen moiNhat = new ChuyenLichHenTiepNhanService()
+                        .layLichChoTiepNhan(lichHenDangChon.getMaLichHen());
+                maKH = moiNhat.getKhachHang().getMaKH();
+                maPet = moiNhat.getThuCung().getMaThuCung();
+                maLich = moiNhat.getMaLichHen();
             }
-            BigDecimal canNang = new BigDecimal(txtCanNang.getText().strip().replace(",", "."));
+            String canNangText = txtCanNang.getText().strip().replace(",", ".");
+            if (canNangText.isEmpty())
+                throw new IllegalArgumentException("Vui lòng cân thú cưng và nhập cân nặng thực tế (kg), lớn hơn 0.");
+            BigDecimal canNang = new BigDecimal(canNangText);
             if (radKhac.isSelected() && txtTinhTrangKhac.getText().isBlank())
                 throw new IllegalArgumentException("Vui lòng mô tả tình trạng lông/da.");
             String tinhTrang = radRoiLong.isSelected() ? "Rối lông"
@@ -841,14 +902,28 @@ public class TiepNhanSpaPanel extends JPanel {
                 batDau = lichHenDangChon.getThoiGianHen();
             TiepNhanSpaContext yeuCau = tiepNhanService.xacNhanDuLieu(
                 new TiepNhanSpaContext(maKH, maPet, maLich, tho.getMaNV(), canNang,
-                    tinhTrang, txtGhiChu.getText().strip(), batDau,
+                    tinhTrang, ghiChuMoiThemVao(), batDau,
                     batDau.plusMinutes(phut), dong));
+            // Kiểm tra khả năng phục vụ của thợ (dịch vụ/thợ/giờ thực tế có thể khác lịch hẹn ban đầu)
+            tiepNhanService.kiemTraKhaNangPhucVu(yeuCau);
             onLapHoaDon.accept(yeuCau);
         } catch (NumberFormatException ex) {
-            showWarning("Cân nặng không hợp lệ.");
+            showWarning("Cân nặng không hợp lệ. Vui lòng nhập số lớn hơn 0 (ví dụ 3.5).");
         } catch (IllegalArgumentException | IllegalStateException ex) {
             showWarning(ex.getMessage());
+        } catch (SQLException ex) {
+            showError("Không thể kiểm tra lịch hẹn: " + ex.getMessage());
+        } catch (Exception ex) {
+            showError("Không thể xác nhận tiếp nhận: " + ex.getMessage());
         }
+    }
+
+    /** Phần ghi chú nhân viên nhập thêm khi tiếp nhận; ghi chú đặt lịch đã có sẵn trong lịch nên không ghi lặp. */
+    private String ghiChuMoiThemVao() {
+        String ghiChu = txtGhiChu.getText().strip();
+        String goc = ghiChuDatLichGoc == null ? "" : ghiChuDatLichGoc.strip();
+        if (!goc.isEmpty() && ghiChu.startsWith(goc)) ghiChu = ghiChu.substring(goc.length()).strip();
+        return ghiChu;
     }
 
     /**
@@ -902,7 +977,7 @@ public class TiepNhanSpaPanel extends JPanel {
     private void showError(String message){
         JOptionPane.showMessageDialog(this,message,"Lỗi",JOptionPane.ERROR_MESSAGE);
     }
-    
+
     private void hienThiDanhSachDichVu() {
         panelDichVu.removeAll();
         danhSachCheckBoxDichVu.clear();
@@ -943,8 +1018,8 @@ public class TiepNhanSpaPanel extends JPanel {
 
         panelDichVu.revalidate();
         panelDichVu.repaint();
-    } 
-    
+    }
+
     public void setLichHenDangChon(LichHen lichHen) {
         if (lichHen == null) {
             return;
@@ -952,7 +1027,7 @@ public class TiepNhanSpaPanel extends JPanel {
 
         chonLichHen(lichHen);
     }
-    
+
     public static void main(String[] args){
         SwingUtilities.invokeLater(()->{
             try{UIManager.setLookAndFeel(UIManager.getSystemLookAndFeelClassName());}catch(Exception ignored){}

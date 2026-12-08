@@ -36,7 +36,9 @@ public final class PhanQuyenManHinh {
                          "dich-vu-san-pham", "khuyen-mai" ->
                             vaiTro == VaiTro.QUAN_LY || vaiTro == VaiTro.THU_NGAN;
                     // Mỗi thợ Spa chỉ nhìn thấy công việc được giao theo mã nhân viên đăng nhập.
-                    case "dieu-phoi-spa" -> vaiTro == VaiTro.QUAN_LY || vaiTro == VaiTro.THO_SPA;
+                    // Thu ngân chỉ xem toàn bộ ca (không có nút thao tác vì không phải thợ được giao).
+                    case "dieu-phoi-spa" -> vaiTro == VaiTro.QUAN_LY || vaiTro == VaiTro.THU_NGAN
+                            || vaiTro == VaiTro.THO_SPA;
                     case "thong-ke" -> vaiTro == VaiTro.QUAN_LY;
                     // Mã màn hình mới phải khai báo quyền ở trên, chưa khai báo thì mặc định bị chặn.
                     default -> false;

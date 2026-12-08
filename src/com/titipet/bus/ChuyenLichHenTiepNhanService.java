@@ -29,6 +29,15 @@ public final class ChuyenLichHenTiepNhanService {
         return lich;
     }
 
+    /** Từ chối dịch vụ trước thanh toán: hủy lịch và ghi lý do. Trả false nếu lịch đã đổi trạng thái. */
+    public boolean tuChoiTiepNhan(String maLichHen, String lyDo) throws SQLException {
+        if (maLichHen == null || maLichHen.isBlank())
+            throw new IllegalArgumentException("Vui lòng chọn lịch hẹn cần từ chối.");
+        if (lyDo == null || lyDo.isBlank())
+            throw new IllegalArgumentException("Vui lòng nhập lý do từ chối.");
+        return lichHenDAO.tuChoiTiepNhan(maLichHen, lyDo);
+    }
+
     /** Quy tắc thuần, có thể kiểm thử không cần SQL Server. */
     public static void kiemTraLichChoTiepNhan(LichHen lich, LocalDate ngayHienTai) {
         Objects.requireNonNull(ngayHienTai, "Ngày kiểm tra không được để trống.");

@@ -143,4 +143,104 @@ public class LichThoSpaDAO {
             }
         }
     }
+
+    /** Kết quả từ chối dịch vụ sau thanh toán. */
+    public enum KetQuaTuChoi { DA_HUY_HOA_DON, CAN_HOAN_TIEN_THU_CONG, KHONG_THANH_CONG }
+
+    /**
+     * Thợ từ chối làm dịch vụ đã thanh toán (chỉ khi chưa bắt đầu - CHO_LAM).
+     * Cùng một transaction: dòng dịch vụ -> TU_CHOI; lịch hẹn -> HUY nếu không còn dịch vụ nào;
+     * nếu hóa đơn chỉ gồm dịch vụ Spa và tất cả đều bị từ chối thì hóa đơn -> HUY và hoàn lại điểm.
+     * Hóa đơn hỗn hợp (còn dịch vụ khác/sản phẩm) không tự hoàn tiền: trả CAN_HOAN_TIEN_THU_CONG.
+     */
+    public KetQuaTuChoi tuChoiDichVu(long maChiTiet, String maTho, String lyDo) throws SQLException {
+        if (maTho == null || maTho.isBlank())
+            throw new IllegalArgumentException("Chỉ thợ Spa được giao việc mới thao tác được.");
+        if (lyDo == null || lyDo.isBlank())
+            throw new IllegalArgumentException("Vui lòng nhập lý do từ chối.");
+        synchronized (ConnectDB.class) {
+            Connection con = ketNoi();
+            boolean autoCu = con.getAutoCommit();
+            try {
+                con.setAutoCommit(false);
+                String maHD, maLich;
+                try (PreparedStatement ps = con.prepareStatement("""
+                        SELECT d.maHoaDon, d.maLichHen
+                        FROM dbo.ChiTietHoaDon_DichVu d WITH (UPDLOCK, HOLDLOCK)
+                        JOIN dbo.HoaDon h ON h.maHoaDon = d.maHoaDon
+                        WHERE d.maChiTietDichVu = ? AND d.maNVThoSpa = ?
+                          AND d.trangThaiThucHien = 'CHO_LAM'
+                          AND h.trangThai = 'DA_THANH_TOAN'
+                        """)) {
+                    ps.setLong(1, maChiTiet);
+                    ps.setString(2, maTho);
+                    try (ResultSet rs = ps.executeQuery()) {
+                        if (!rs.next()) { con.rollback(); return KetQuaTuChoi.KHONG_THANH_CONG; }
+                        maHD = rs.getString(1);
+                        maLich = rs.getString(2);
+                    }
+                }
+                try (PreparedStatement ps = con.prepareStatement("""
+                        UPDATE dbo.ChiTietHoaDon_DichVu SET trangThaiThucHien = 'TU_CHOI'
+                        WHERE maChiTietDichVu = ? AND trangThaiThucHien = 'CHO_LAM'
+                        """)) {
+                    ps.setLong(1, maChiTiet);
+                    if (ps.executeUpdate() != 1) { con.rollback(); return KetQuaTuChoi.KHONG_THANH_CONG; }
+                }
+                int conLai = dem(con, """
+                        SELECT COUNT(*) FROM dbo.ChiTietHoaDon_DichVu
+                        WHERE maHoaDon = ? AND trangThaiThucHien <> 'TU_CHOI'""", maHD);
+                int soSanPham = dem(con,
+                        "SELECT COUNT(*) FROM dbo.ChiTietHoaDon_SanPham WHERE maHoaDon = ?", maHD);
+                if (maLich != null) {
+                    try (PreparedStatement ps = con.prepareStatement("""
+                            UPDATE dbo.LichHen
+                            SET trangThai = 'HUY',
+                                ghiChu = LEFT(CONCAT(COALESCE(ghiChu, N''), N' | Thợ từ chối dịch vụ: ', ?), 1000)
+                            WHERE maLichHen = ? AND trangThai = 'DA_TIEP_NHAN'
+                              AND NOT EXISTS (SELECT 1 FROM dbo.ChiTietHoaDon_DichVu x
+                                              WHERE x.maLichHen = LichHen.maLichHen
+                                                AND x.trangThaiThucHien <> 'TU_CHOI')
+                            """)) {
+                        ps.setNString(1, lyDo.strip());
+                        ps.setString(2, maLich);
+                        ps.executeUpdate();
+                    }
+                }
+                KetQuaTuChoi ketQua = KetQuaTuChoi.CAN_HOAN_TIEN_THU_CONG;
+                if (conLai == 0 && soSanPham == 0) {
+                    try (PreparedStatement ps = con.prepareStatement("""
+                            UPDATE kh SET diemTichLuy = CASE
+                                WHEN kh.diemTichLuy + h.soDiemSuDung - h.soDiemDuocTich < 0 THEN 0
+                                ELSE kh.diemTichLuy + h.soDiemSuDung - h.soDiemDuocTich END
+                            FROM dbo.KhachHang kh JOIN dbo.HoaDon h ON h.maKH = kh.maKH
+                            WHERE h.maHoaDon = ? AND h.trangThai = 'DA_THANH_TOAN'
+                            """)) {
+                        ps.setString(1, maHD);
+                        ps.executeUpdate();
+                    }
+                    try (PreparedStatement ps = con.prepareStatement(
+                            "UPDATE dbo.HoaDon SET trangThai = 'HUY' WHERE maHoaDon = ? AND trangThai = 'DA_THANH_TOAN'")) {
+                        ps.setString(1, maHD);
+                        if (ps.executeUpdate() != 1) { con.rollback(); return KetQuaTuChoi.KHONG_THANH_CONG; }
+                    }
+                    ketQua = KetQuaTuChoi.DA_HUY_HOA_DON;
+                }
+                con.commit();
+                return ketQua;
+            } catch (SQLException | RuntimeException e) {
+                con.rollback();
+                throw e;
+            } finally {
+                con.setAutoCommit(autoCu);
+            }
+        }
+    }
+
+    private static int dem(Connection con, String sql, String maHD) throws SQLException {
+        try (PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setString(1, maHD);
+            try (ResultSet rs = ps.executeQuery()) { return rs.next() ? rs.getInt(1) : 0; }
+        }
+    }
 }

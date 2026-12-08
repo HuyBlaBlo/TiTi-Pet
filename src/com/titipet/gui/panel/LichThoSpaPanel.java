@@ -55,8 +55,8 @@ public class LichThoSpaPanel extends JPanel {
         above.add(Box.createVerticalStrut(10));
         JPanel notice = taoThongBao();
         notice.setAlignmentX(Component.LEFT_ALIGNMENT);
-        notice.setPreferredSize(new Dimension(100, 44));
-        notice.setMaximumSize(new Dimension(Integer.MAX_VALUE, 44));
+        notice.setPreferredSize(new Dimension(100, 50));
+        notice.setMaximumSize(new Dimension(Integer.MAX_VALUE, 50));
         above.add(notice);
         content.add(above, BorderLayout.NORTH);
 
@@ -69,8 +69,8 @@ public class LichThoSpaPanel extends JPanel {
         below.setBackground(BG);
         JPanel rules = taoQuyTac();
         rules.setAlignmentX(Component.LEFT_ALIGNMENT);
-        rules.setPreferredSize(new Dimension(100, 141));
-        rules.setMaximumSize(new Dimension(Integer.MAX_VALUE, 141));
+        rules.setPreferredSize(new Dimension(100, 160));
+        rules.setMaximumSize(new Dimension(Integer.MAX_VALUE, 160));
         below.add(rules);
         below.add(Box.createVerticalStrut(8));
         below.add(taoFooter());
@@ -103,7 +103,7 @@ public class LichThoSpaPanel extends JPanel {
             + "→ Hoàn thành → Đã bàn giao."
         );
 
-        lbl.setFont(new Font("Segoe UI", Font.PLAIN, 11));
+        lbl.setFont(new Font("Segoe UI", Font.PLAIN, 13));
         lbl.setForeground(BLUE);
 
         p.add(lbl, BorderLayout.CENTER);
@@ -157,13 +157,13 @@ public class LichThoSpaPanel extends JPanel {
         header.setBackground(Color.WHITE);
 
         JLabel lblTitle = new JLabel(title);
-        lblTitle.setFont(new Font("Segoe UI", Font.BOLD, 12));
+        lblTitle.setFont(new Font("Segoe UI", Font.BOLD, 14));
         lblTitle.setForeground(DARK_BLUE);
 
         count.setOpaque(true);
         count.setBackground(badgeColor);
         count.setForeground(BLUE);
-        count.setFont(new Font("Segoe UI", Font.BOLD, 11));
+        count.setFont(new Font("Segoe UI", Font.BOLD, 13));
         count.setHorizontalAlignment(SwingConstants.CENTER);
         count.setPreferredSize(new Dimension(25, 22));
 
@@ -212,7 +212,7 @@ public class LichThoSpaPanel extends JPanel {
         content.setBorder(new EmptyBorder(20, 20, 20, 20));
 
         JLabel lblTitle = new JLabel(title);
-        lblTitle.setFont(new Font("Segoe UI", Font.BOLD, 20));
+        lblTitle.setFont(new Font("Segoe UI", Font.BOLD, 22));
         lblTitle.setForeground(DARK_BLUE);
 
         JPanel ds = new JPanel();
@@ -230,7 +230,7 @@ public class LichThoSpaPanel extends JPanel {
 
         if (!coCa) {
             JLabel empty = new JLabel("Chưa có ca");
-            empty.setFont(new Font("Segoe UI", Font.PLAIN, 14));
+            empty.setFont(new Font("Segoe UI", Font.PLAIN, 16));
             empty.setForeground(TEXT);
             empty.setHorizontalAlignment(SwingConstants.CENTER);
             ds.add(empty);
@@ -243,7 +243,7 @@ public class LichThoSpaPanel extends JPanel {
         btnDong.setPreferredSize(new Dimension(100, 36));
 
         btnDong.addActionListener(e -> dialog.dispose());
-        btnDong.setFont(new Font("Segoe UI", Font.BOLD, 12));
+        btnDong.setFont(new Font("Segoe UI", Font.BOLD, 14));
         btnDong.setForeground(Color.WHITE);
         btnDong.setBackground(BLUE);
         btnDong.setFocusPainted(false);
@@ -279,7 +279,7 @@ public class LichThoSpaPanel extends JPanel {
             this.bgColor = color;
 
             setForeground(Color.WHITE);
-            setFont(new Font("Segoe UI", Font.BOLD, 12));
+            setFont(new Font("Segoe UI", Font.BOLD, 14));
             setFocusPainted(false);
             setBorderPainted(false);
             setContentAreaFilled(false);
@@ -312,7 +312,7 @@ public class LichThoSpaPanel extends JPanel {
         p.setBorder(new EmptyBorder(18, 18, 18, 18));
 
         JLabel title = new JLabel("Quy tắc bàn giao thú cưng");
-        title.setFont(new Font("Segoe UI", Font.BOLD, 15));
+        title.setFont(new Font("Segoe UI", Font.BOLD, 17));
         title.setForeground(DARK_BLUE);
 
         JPanel rules = new JPanel(new GridLayout(1, 3, 12, 0));
@@ -345,7 +345,7 @@ public class LichThoSpaPanel extends JPanel {
         p.setBorder(new EmptyBorder(12, 12, 12, 12));
 
         JLabel lbl = new JLabel("<html>" + text + "</html>");
-        lbl.setFont(new Font("Segoe UI", Font.PLAIN, 11));
+        lbl.setFont(new Font("Segoe UI", Font.PLAIN, 13));
         lbl.setForeground(TEXT);
 
         p.add(lbl, BorderLayout.CENTER);
@@ -360,9 +360,11 @@ public class LichThoSpaPanel extends JPanel {
             "TiTi Pet"
         );
 
-        footer.setFont(new Font("Segoe UI", Font.PLAIN, 10));
+        footer.setFont(new Font("Segoe UI", Font.PLAIN, 12));
         footer.setForeground(new Color(155, 173, 202));
-        footer.setAlignmentX(Component.CENTER_ALIGNMENT);
+        // Cùng alignmentX với khối quy tắc để BoxLayout không đẩy khối quy tắc lệch vào trong.
+        footer.setAlignmentX(Component.LEFT_ALIGNMENT);
+        footer.setHorizontalAlignment(SwingConstants.CENTER);
 
         return footer;
     }
@@ -414,25 +416,25 @@ public class LichThoSpaPanel extends JPanel {
         p.setAlignmentX(Component.LEFT_ALIGNMENT);
 
         JLabel ma = new JLabel("Lịch " + row[0]);
-        ma.setFont(new Font("Segoe UI", Font.BOLD, 12));
+        ma.setFont(new Font("Segoe UI", Font.BOLD, 14));
         ma.setForeground(BLUE);
 
         JLabel pet = new JLabel(String.valueOf(row[1]));
-        pet.setFont(new Font("Segoe UI", Font.BOLD, 13));
+        pet.setFont(new Font("Segoe UI", Font.BOLD, 15));
         pet.setForeground(DARK_BLUE);
 
         JLabel owner = new JLabel(String.valueOf(row[3]));
-        owner.setFont(new Font("Segoe UI", Font.PLAIN, 11));
+        owner.setFont(new Font("Segoe UI", Font.PLAIN, 13));
         owner.setForeground(TEXT);
 
         JLabel service = new JLabel(String.valueOf(row[5]));
-        service.setFont(new Font("Segoe UI", Font.PLAIN, 11));
+        service.setFont(new Font("Segoe UI", Font.PLAIN, 13));
         service.setForeground(TEXT);
 
         JLabel groomer = new JLabel(
             "Thợ: " + (row[6] == null ? "Chưa phân công" : row[6])
         );
-        groomer.setFont(new Font("Segoe UI", Font.PLAIN, 11));
+        groomer.setFont(new Font("Segoe UI", Font.PLAIN, 13));
         groomer.setForeground(TEXT);
 
         p.add(ma);
@@ -471,13 +473,50 @@ public class LichThoSpaPanel extends JPanel {
             p.add(Box.createVerticalStrut(7));
             p.add(thaoTac);
         }
+        // Từ chối chỉ khi chưa bắt đầu làm; sẽ hủy lịch và hóa đơn nếu không còn dịch vụ nào.
+        if ("CHO_LAM".equals(trangThai) && maThoDangNhap != null
+                && maThoDangNhap.equals(row[12])) {
+            JButton tuChoi = new JButton("Từ chối dịch vụ");
+            tuChoi.addActionListener(e -> tuChoiDichVu(((Number) row[11]).longValue(), tuChoi));
+            p.add(Box.createVerticalStrut(5));
+            p.add(tuChoi);
+        }
         return p;
+    }
+
+    private void tuChoiDichVu(long maChiTiet, JButton nguon) {
+        String lyDo = JOptionPane.showInputDialog(this, "Nhập lý do từ chối dịch vụ:",
+                "Từ chối dịch vụ", JOptionPane.WARNING_MESSAGE);
+        if (lyDo == null) return;
+        if (lyDo.isBlank()) {
+            JOptionPane.showMessageDialog(this, "Vui lòng nhập lý do từ chối.");
+            return;
+        }
+        if (JOptionPane.showConfirmDialog(this,
+                "Từ chối dịch vụ này? Lịch hẹn sẽ bị hủy nếu không còn dịch vụ nào khác.",
+                "Xác nhận", JOptionPane.YES_NO_OPTION) != JOptionPane.YES_OPTION) return;
+        try {
+            LichThoSpaDAO.KetQuaTuChoi kq = dao.tuChoiDichVu(maChiTiet, maThoDangNhap, lyDo);
+            switch (kq) {
+                case KHONG_THANH_CONG -> throw new IllegalStateException("Ca đã thay đổi, hãy tải lại.");
+                case DA_HUY_HOA_DON -> JOptionPane.showMessageDialog(this,
+                        "Đã hủy hóa đơn Spa. Thu ngân cần hoàn tiền cho khách ngoài hệ thống.");
+                case CAN_HOAN_TIEN_THU_CONG -> JOptionPane.showMessageDialog(this,
+                        "Đã từ chối dịch vụ. Hóa đơn còn mục khác nên cần quản lý hoàn tiền phần dịch vụ này thủ công.");
+            }
+            java.awt.Window dialog = SwingUtilities.getWindowAncestor(nguon);
+            if (dialog instanceof JDialog) dialog.dispose();
+            taiDuLieu();
+        } catch (Exception ex) {
+            JOptionPane.showMessageDialog(this, ex.getMessage(),
+                    "Không từ chối được dịch vụ", JOptionPane.ERROR_MESSAGE);
+        }
     }
 
     private void hienThiRong(JPanel panel) {
         if (panel.getComponentCount() == 0) {
             JLabel empty = new JLabel("Chưa có ca");
-            empty.setFont(new Font("Segoe UI", Font.PLAIN, 12));
+            empty.setFont(new Font("Segoe UI", Font.PLAIN, 14));
             empty.setForeground(new Color(145, 165, 195));
             empty.setAlignmentX(Component.CENTER_ALIGNMENT);
 

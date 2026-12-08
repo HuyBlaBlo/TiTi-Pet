@@ -25,7 +25,9 @@ public class ThemThuCungDialog extends JDialog{
     private JTextField txtCanNang;
     private JTextField txtTinhTrangLong;
     private JTextArea txtGhiChu;
+    private JButton btnThemKhachNhanh;
     private ThuCung thuCungMoi;
+    private JButton btnLuu;
 
     // Bảng màu Flat Design
     private static final Color COLOR_PRIMARY_BLUE = new Color(24, 119, 242);
@@ -33,24 +35,32 @@ public class ThemThuCungDialog extends JDialog{
     private static final Color COLOR_TEXT_MUTED = new Color(100, 116, 139);
     private static final Color COLOR_BORDER = new Color(226, 232, 240);
 
-    public ThemThuCungDialog(Frame parent, ThuCungService tcService, KhachHangService khService) {
-        super(parent, "Thêm hồ sơ thú cưng", true);
+    public ThemThuCungDialog(Window parent, ThuCungService tcService, KhachHangService khService) {
+        super(parent, "Thêm hồ sơ thú cưng", Dialog.ModalityType.APPLICATION_MODAL);
         this.thuCungService = tcService;
         this.khachHangService = khService;
 
         initComponents();
-        loadDanhSachKhachHang();
+        loadDanhSachKhachHang(null);
     }
 
-    /** Đặt lịch Spa mở dialog với chủ nuôi đã chọn và nhận lại thú cưng vừa tạo. */
+    /**
+     * Đặt lịch / tiếp nhận Spa mở dialog với chủ nuôi đã chọn (không đổi được) và nhận lại thú cưng
+     * vừa tạo qua {@link #getThuCungMoi()}; null nếu người dùng hủy.
+     */
     public ThemThuCungDialog(Window owner, KhachHang chuNuoi) {
-        this(owner instanceof Frame ? (Frame) owner : null,
-                new ThuCungService(), new KhachHangService());
+        super(owner, "Thêm hồ sơ thú cưng", Dialog.ModalityType.APPLICATION_MODAL);
         if (chuNuoi == null) {
             throw new IllegalArgumentException("Khách hàng không được để trống.");
         }
+        this.thuCungService = new ThuCungService();
+        this.khachHangService = new KhachHangService();
+        initComponents();
+        cbChuNuoi.removeAllItems();
+        cbChuNuoi.addItem(chuNuoi);
         cbChuNuoi.setSelectedItem(chuNuoi);
         cbChuNuoi.setEnabled(false);
+        btnThemKhachNhanh.setVisible(false);
         setLocationRelativeTo(owner);
     }
 
@@ -111,16 +121,18 @@ public class ThemThuCungDialog extends JDialog{
         lblChuNuoi.setFont(new Font("Segoe UI", Font.BOLD, 12));
         lblChuNuoi.setForeground(COLOR_TEXT_DARK);
 
-        JButton btnThemKhachNhanh = new JButton("+ Thêm khách mới");
+        btnThemKhachNhanh = new JButton("+ Thêm khách mới");
         btnThemKhachNhanh.setFont(new Font("Segoe UI", Font.PLAIN, 11));
         btnThemKhachNhanh.setForeground(COLOR_PRIMARY_BLUE);
         btnThemKhachNhanh.setBorder(BorderFactory.createEmptyBorder(0, 4, 0, 4));
         btnThemKhachNhanh.setContentAreaFilled(false);
         btnThemKhachNhanh.setCursor(new Cursor(Cursor.HAND_CURSOR));
         btnThemKhachNhanh.addActionListener(e -> {
-            ThemKhachHangDialog dlg = new ThemKhachHangDialog((Frame) SwingUtilities.getWindowAncestor(this), khachHangService);
+            ThemKhachHangDialog dlg = new ThemKhachHangDialog(this, khachHangService);
             dlg.setVisible(true);
-            loadDanhSachKhachHang();
+            // Chọn đúng khách vừa tạo; nếu hủy thì giữ nguyên lựa chọn hiện tại
+            KhachHang vuaTao = dlg.getKhachHangMoi();
+            loadDanhSachKhachHang(vuaTao != null ? vuaTao : (KhachHang) cbChuNuoi.getSelectedItem());
         });
 
         lblGroup.add(lblChuNuoi, BorderLayout.WEST);
@@ -170,7 +182,7 @@ public class ThemThuCungDialog extends JDialog{
         gbc.gridy = 1;
         gbc.insets = new Insets(0, 8, 12, 0);
         txtCanNang = createInputField();
-        formPanel.add(createFieldGroup("Cân nặng (kg) *", txtCanNang), gbc);
+        formPanel.add(createFieldGroup("Cân nặng (kg) - để trống nếu chưa biết", txtCanNang), gbc);
 
         // HÀNG 3: TÌNH TRẠNG LÔNG
         gbc.gridx = 0;
@@ -223,6 +235,7 @@ public class ThemThuCungDialog extends JDialog{
         btnSave.setCursor(new Cursor(Cursor.HAND_CURSOR));
         btnSave.setBorder(BorderFactory.createEmptyBorder());
         btnSave.addActionListener(e -> xuLyThemThuCung());
+        btnLuu = btnSave;
         formPanel.add(btnSave, gbc);
 
         mainCard.add(formPanel, BorderLayout.CENTER);
@@ -234,7 +247,7 @@ public class ThemThuCungDialog extends JDialog{
         setResizable(false);
     }
 
-    private void loadDanhSachKhachHang() {
+    private void loadDanhSachKhachHang(KhachHang canChon) {
         cbChuNuoi.removeAllItems();
         try {
             List<KhachHang> ds = khachHangService.layTatCaKhachHang();
@@ -245,7 +258,10 @@ public class ThemThuCungDialog extends JDialog{
             for (KhachHang kh : ds) {
                 cbChuNuoi.addItem(kh);
             }
-            if (cbChuNuoi.getItemCount() > 0) {
+            if (canChon != null) {
+                cbChuNuoi.setSelectedItem(canChon); // so khớp theo mã khách hàng
+            }
+            if (cbChuNuoi.getSelectedItem() == null && cbChuNuoi.getItemCount() > 0) {
                 cbChuNuoi.setSelectedIndex(0);
             }
         } catch (Exception ex) {
@@ -281,6 +297,8 @@ public class ThemThuCungDialog extends JDialog{
     }
 
     private void xuLyThemThuCung() {
+        if (!btnLuu.isEnabled()) return;
+        btnLuu.setEnabled(false); // tránh bấm lưu nhiều lần
         try {
             KhachHang chuNuoi = (KhachHang) cbChuNuoi.getSelectedItem();
             if (chuNuoi == null) {
@@ -295,14 +313,21 @@ public class ThemThuCungDialog extends JDialog{
                 throw new IllegalArgumentException("Tên thú cưng không được vượt quá 120 ký tự.");
             }
 
-            BigDecimal canNang;
-            try {
-                canNang = new BigDecimal(txtCanNang.getText().trim().replace(',', '.'));
-            } catch (NumberFormatException e) {
-                throw new IllegalArgumentException("Cân nặng phải là dạng số hợp lệ (ví dụ: 3.5)!");
-            }
-            if (canNang.signum() <= 0 || canNang.scale() > 2 || canNang.precision() > 8) {
-                throw new IllegalArgumentException("Cân nặng phải lớn hơn 0 và có tối đa 2 chữ số thập phân.");
+            // Cân nặng không bắt buộc khi tạo hồ sơ (khách có thể chưa biết). Để trống = chưa biết,
+            // lưu NULL; không lưu số giả. Đã nhập thì phải là số lớn hơn 0.
+            double canNangLuu = 0;
+            String canNangText = txtCanNang.getText().trim().replace(',', '.');
+            if (!canNangText.isEmpty()) {
+                BigDecimal canNang;
+                try {
+                    canNang = new BigDecimal(canNangText);
+                } catch (NumberFormatException e) {
+                    throw new IllegalArgumentException("Cân nặng phải là dạng số hợp lệ (ví dụ: 3.5)!");
+                }
+                if (canNang.signum() <= 0 || canNang.scale() > 2 || canNang.precision() > 8) {
+                    throw new IllegalArgumentException("Cân nặng phải lớn hơn 0 và có tối đa 2 chữ số thập phân.");
+                }
+                canNangLuu = canNang.doubleValue();
             }
 
             LoaiThuCungApDung loaiChon = (LoaiThuCungApDung) cbLoai.getSelectedItem();
@@ -315,7 +340,7 @@ public class ThemThuCungDialog extends JDialog{
             ThuCung tc = new ThuCung();
             tc.setTenThuCung(ten);
             tc.setLoaiThuCung(loaiChon);
-            tc.setCanNang(canNang.doubleValue());
+            tc.setCanNang(canNangLuu);
             tc.setTinhTrangLong(tinhTrangLong);
             tc.setGhiChu(ghiChu);
             tc.setChuNuoi(chuNuoi);
@@ -326,6 +351,7 @@ public class ThemThuCungDialog extends JDialog{
             dispose();
         } catch (Exception ex) {
             JOptionPane.showMessageDialog(this, ex.getMessage(), "Cảnh báo", JOptionPane.WARNING_MESSAGE);
+            btnLuu.setEnabled(true); // giữ nguyên nội dung đã nhập để sửa
         }
     }
 }
