@@ -52,17 +52,14 @@ public class DoiTraPanel extends JPanel {
             15, XANH, Font.BOLD
     );
 
-    private final JLabel lblKetQua = nhan(
-            "Cần một hóa đơn POS đã thanh toán có sản phẩm hợp lệ.",
-            12, NHAT, Font.PLAIN
+    private final JLabel lblKetQua = new ThongBaoLabel(
+            "Cần một hóa đơn POS đã thanh toán có sản phẩm hợp lệ."
     );
 
-    private final JLabel lblTrangThai =
-            nhan("", 12, CAM, Font.PLAIN);
+    private final JLabel lblTrangThai = new ThongBaoLabel();
 
-    private final JLabel lblLichSu = nhan(
-            "Chưa có dữ liệu ở mục này",
-            12, NHAT, Font.PLAIN
+    private final JLabel lblLichSu = new ThongBaoLabel(
+            "Chưa có dữ liệu ở mục này"
     );
 
     private final JPanel khuKetQua =
@@ -73,8 +70,7 @@ public class DoiTraPanel extends JPanel {
     private final JComboBox<DoiTraDAO.SanPhamThayThe> cbSanPhamMoi =
             new JComboBox<>(modelThayThe);
     private final JButton btnTinhChenh = nut("Tính chênh lệch", true);
-    private final JLabel lblBaoGia = nhan(
-            "Chưa có báo giá.", 12, CAM, Font.BOLD);
+    private final JLabel lblBaoGia = new ThongBaoLabel("Chưa có báo giá.");
     private final JPanel khungDoiHang = new JPanel();
 
     private final String maNV;
@@ -88,7 +84,7 @@ public class DoiTraPanel extends JPanel {
     // Nhanh TRA HANG (tien hoan va xac nhan chi tien)
     private final JPanel khungTraHang = new JPanel();
     private final JButton btnTinhHoan = nut("Tính tiền hoàn", true);
-    private final JLabel lblGiaHoan = nhan("Chưa tính tiền hoàn.",12,CAM,Font.BOLD);
+    private final JLabel lblGiaHoan = new ThongBaoLabel("Chưa tính tiền hoàn.");
     private final JComboBox<String> cbHoanBang = new JComboBox<>(
             new String[]{"TIEN_MAT","CHUYEN_KHOAN"});
     private final JCheckBox cbDaHoan = new JCheckBox("Đã thực tế hoàn tiền cho khách");
@@ -106,8 +102,8 @@ public class DoiTraPanel extends JPanel {
         setLayout(new BorderLayout());
         setBackground(NEN);
 
-        JPanel content = new JPanel(new BorderLayout(0, 18));
-        content.setBorder(new EmptyBorder(22, 26, 25, 26));
+        JPanel content = new JPanel(new BorderLayout(0, 22));
+        content.setBorder(new EmptyBorder(26, 32, 28, 32));
         content.setBackground(NEN);
 
         content.add(tieuDe(), BorderLayout.NORTH);
@@ -232,13 +228,13 @@ public class DoiTraPanel extends JPanel {
         note.setWrapStyleWord(true);
         note.setEditable(false);
         note.setFont(
-                new Font("Segoe UI", Font.PLAIN, 12)
+                new Font("Segoe UI", Font.PLAIN, 14)
         );
         note.setForeground(CAM);
         note.setBackground(new Color(255, 247, 233));
         note.setBorder(new EmptyBorder(12, 12, 12, 12));
         note.setMaximumSize(
-                new Dimension(Integer.MAX_VALUE, 94)
+                new Dimension(Integer.MAX_VALUE, 120)
         );
         note.setAlignmentX(LEFT_ALIGNMENT);
 
@@ -255,11 +251,11 @@ public class DoiTraPanel extends JPanel {
         JPanel tim = new JPanel(new BorderLayout(9, 0));
         tim.setOpaque(false);
         tim.setMaximumSize(
-                new Dimension(Integer.MAX_VALUE, 42)
+                new Dimension(Integer.MAX_VALUE, 50)
         );
 
         txtMaHD.setFont(
-                new Font("Segoe UI", Font.PLAIN, 13)
+                new Font("Segoe UI", Font.PLAIN, 15)
         );
 
         txtMaHD.putClientProperty(
@@ -269,7 +265,7 @@ public class DoiTraPanel extends JPanel {
 
         txtMaHD.putClientProperty(
                 "FlatLaf.style",
-                "arc: 10; margin: 8,10,8,10"
+                "arc: 10; margin: 10,12,10,12"
         );
 
         tim.add(txtMaHD, BorderLayout.CENTER);
@@ -306,13 +302,13 @@ public class DoiTraPanel extends JPanel {
         lichSu.add(title, BorderLayout.NORTH);
 
         dsLichSu.setFont(
-                new Font("Segoe UI", Font.PLAIN, 12)
+                new Font("Segoe UI", Font.PLAIN, 14)
         );
         dsLichSu.setBackground(Color.WHITE);
-        dsLichSu.setFixedCellHeight(34);
+        dsLichSu.setFixedCellHeight(40);
 
         JScrollPane s = new JScrollPane(dsLichSu);
-        s.setPreferredSize(new Dimension(260, 150));
+        s.setPreferredSize(new Dimension(260, 240));
         s.setBorder(
                 BorderFactory.createLineBorder(VIEN)
         );
@@ -345,7 +341,7 @@ public class DoiTraPanel extends JPanel {
         info.setLineWrap(true);
         info.setWrapStyleWord(true);
         info.setFont(
-                new Font("Segoe UI", Font.PLAIN, 12)
+                new Font("Segoe UI", Font.PLAIN, 14)
         );
         info.setForeground(NHAT);
         info.setOpaque(false);
@@ -549,7 +545,7 @@ public class DoiTraPanel extends JPanel {
         ));
 
         dsHang.setFont(
-                new Font("Segoe UI", Font.PLAIN, 13)
+                new Font("Segoe UI", Font.PLAIN, 15)
         );
         dsHang.setFixedCellHeight(36);
 
@@ -577,7 +573,7 @@ public class DoiTraPanel extends JPanel {
         }) {
             cb.setOpaque(false);
             cb.setFont(
-                    new Font("Segoe UI", Font.PLAIN, 12)
+                    new Font("Segoe UI", Font.PLAIN, 14)
             );
             found.add(cb);
         }
@@ -589,12 +585,6 @@ public class DoiTraPanel extends JPanel {
         found.add(Box.createVerticalStrut(12));
         found.add(khungTraHang);
 
-        found.add(Box.createVerticalStrut(10));
-
-        found.add(nhan(
-                "Chỉ thử nghiệm trên bản sao DB; hoàn tiền phải được UC007 đối soát.",
-                11, CAM, Font.PLAIN
-        ));
 
         khuKetQua.add(found, BorderLayout.CENTER);
 
@@ -660,9 +650,9 @@ public class DoiTraPanel extends JPanel {
             khungDoiHang.add(Box.createVerticalStrut(8));
         }
         cbSanPhamMoi.setMaximumSize(
-                new Dimension(Integer.MAX_VALUE, 42));
-        cbPhuongThuc.setMaximumSize(new Dimension(Integer.MAX_VALUE, 42));
-        cbDaThuTien.setFont(new Font("Segoe UI", Font.PLAIN, 12));
+                new Dimension(Integer.MAX_VALUE, 50));
+        cbPhuongThuc.setMaximumSize(new Dimension(Integer.MAX_VALUE, 50));
+        cbDaThuTien.setFont(new Font("Segoe UI", Font.PLAIN, 14));
         khungDoiHang.setVisible(false);
     }
 
@@ -814,8 +804,8 @@ public class DoiTraPanel extends JPanel {
             khungTraHang.add(item);
             khungTraHang.add(Box.createVerticalStrut(8));
         }
-        cbDaHoan.setFont(new Font("Segoe UI",Font.PLAIN,12));
-        cbHoanBang.setMaximumSize(new Dimension(Integer.MAX_VALUE,42));
+        cbDaHoan.setFont(new Font("Segoe UI",Font.PLAIN,14));
+        cbHoanBang.setMaximumSize(new Dimension(Integer.MAX_VALUE,50));
         khungTraHang.setVisible(false);
     }
 
@@ -899,7 +889,7 @@ private boolean kiemTraCheDoGhi() {
         JButton b = new JButton(title);
 
         b.setFont(
-                new Font("Segoe UI", Font.BOLD, 12)
+                new Font("Segoe UI", Font.BOLD, 14)
         );
 
         b.setBackground(
@@ -916,7 +906,7 @@ private boolean kiemTraCheDoGhi() {
 
         b.putClientProperty(
                 "FlatLaf.style",
-                "arc: 10; margin: 9,14,9,14"
+                "arc: 10; margin: 11,18,11,18"
         );
 
         return b;
@@ -931,7 +921,7 @@ private boolean kiemTraCheDoGhi() {
         JLabel l = new JLabel(text);
 
         l.setFont(
-                new Font("Segoe UI", style, size)
+                new Font("Segoe UI", style, size + 2)
         );
 
         l.setForeground(color);
@@ -939,11 +929,38 @@ private boolean kiemTraCheDoGhi() {
         return l;
     }
 
+    /** Nhãn thông báo trạng thái: chữ đậm, có nền và đệm; cảnh báo màu cam đỏ, thông tin màu xanh. */
+    private static class ThongBaoLabel extends JLabel {
+        ThongBaoLabel() { this(""); }
+
+        ThongBaoLabel(String text) {
+            setFont(new Font("Segoe UI", Font.BOLD, 15));
+            setOpaque(true);
+            setText(text);
+        }
+
+        @Override
+        public void setText(String text) {
+            super.setText(text);
+            boolean canhBao = text != null && java.util.regex.Pattern.compile(
+                    "(?i)chưa|không|thất bại|lỗi|cần|khách trả thêm|dự kiến hoàn")
+                    .matcher(text).find();
+            Color chu = canhBao ? new Color(183, 66, 0) : new Color(21, 76, 160);
+            Color nen = canhBao ? new Color(255, 240, 220) : new Color(228, 239, 255);
+            setForeground(chu);
+            setBackground(nen);
+            setBorder(BorderFactory.createCompoundBorder(
+                    BorderFactory.createLineBorder(chu, 1, true),
+                    new EmptyBorder(8, 12, 8, 12)));
+            setVisible(text != null && !text.isEmpty());
+        }
+    }
+
     private static JPanel card() {
         JPanel p = new RoundedCard();
 
         p.setLayout(new BorderLayout(0, 15));
-        p.setBorder(new EmptyBorder(20, 20, 20, 20));
+        p.setBorder(new EmptyBorder(26, 26, 26, 26));
 
         return p;
     }
