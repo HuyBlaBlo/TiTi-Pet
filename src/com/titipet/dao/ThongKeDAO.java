@@ -136,11 +136,21 @@ public final class ThongKeDAO {
         }
     }
 
-    /** Chính xác tối đa 7 ngày cuối của khoảng lọc, luôn điền ngày không có doanh thu bằng 0. */
+    /** Khoảng lọc dài hơn số ngày này thì biểu đồ gộp theo tháng thay vì theo ngày. */
+    public static final int NGAY_TOI_DA_BIEU_DO = 31;
+
+    public static boolean bieuDoTheoThang(LocalDate tu, LocalDate den) {
+        return java.time.temporal.ChronoUnit.DAYS.between(tu, den) + 1 > NGAY_TOI_DA_BIEU_DO;
+    }
+
+    /**
+     * Doanh thu theo ngày cho TOÀN BỘ khoảng lọc (ngày không có doanh thu = 0).
+     * Khoảng dài hơn {@link #NGAY_TOI_DA_BIEU_DO} ngày được gộp theo tháng
+     * (mỗi phần tử ứng với ngày đầu tháng).
+     */
     private List<NgayDoanhThu> bayNgay(Connection con, LocalDate tu, LocalDate den) throws SQLException {
-        LocalDate batDau = den.minusDays(6).isBefore(tu) ? tu : den.minusDays(6);
         Map<LocalDate, BigDecimal[]> map = new LinkedHashMap<>();
-        for (LocalDate d = batDau; !d.isAfter(den); d = d.plusDays(1)) {
+        for (LocalDate d = tu; !d.isAfter(den); d = d.plusDays(1)) {
             map.put(d, new BigDecimal[]{ZERO, ZERO});
         }
         String sql = """
@@ -150,7 +160,7 @@ public final class ThongKeDAO {
                 GROUP BY CAST(ngayLap AS DATE)
                 """;
         try (PreparedStatement ps = con.prepareStatement(sql)) {
-            ngay(ps, 1, batDau, den);
+            ngay(ps, 1, tu, den);
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
                     BigDecimal[] row = map.get(rs.getDate("ngay").toLocalDate());
@@ -165,13 +175,23 @@ public final class ThongKeDAO {
                 GROUP BY CAST(ngayDoi AS DATE)
                 """;
         try (PreparedStatement ps = con.prepareStatement(sqlTra)) {
-            ngay(ps, 1, batDau, den);
+            ngay(ps, 1, tu, den);
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
                     BigDecimal[] row = map.get(rs.getDate("ngay").toLocalDate());
                     if (row != null) row[1] = tien(rs, "tong");
                 }
             }
+        }
+        if (bieuDoTheoThang(tu, den)) {
+            Map<LocalDate, BigDecimal[]> thang = new LinkedHashMap<>();
+            map.forEach((d, amounts) -> {
+                BigDecimal[] t = thang.computeIfAbsent(d.withDayOfMonth(1),
+                        k -> new BigDecimal[]{ZERO, ZERO});
+                t[0] = t[0].add(amounts[0]);
+                t[1] = t[1].add(amounts[1]);
+            });
+            map = thang;
         }
         List<NgayDoanhThu> list = new ArrayList<>();
         map.forEach((d, amounts) -> list.add(new NgayDoanhThu(d, amounts[0], amounts[1])));

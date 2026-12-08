@@ -20,14 +20,19 @@ public class ThuCungService {
     public void themThuCung(ThuCung tc) throws Exception {
         validateThuCung(tc);
 
-        // Tự động cấp mã nếu chưa có
-        if (tc.getMaThuCung() == null || tc.getMaThuCung().isBlank()) {
-            tc.setMaThuCung(thuCungDAO.phatSinhMaThuCungTuDong());
-        }
-
-        boolean thanhCong = thuCungDAO.themThuCung(tc);
-        if (!thanhCong) {
-            throw new SQLException("Thêm hồ sơ thú cưng thất bại!");
+        // Tự động cấp mã nếu chưa có; mã tự sinh bị trùng (người khác lấy trước) thì sinh lại, tối đa 3 lần
+        boolean tuSinhMa = tc.getMaThuCung() == null || tc.getMaThuCung().isBlank();
+        for (int lan = 1; ; lan++) {
+            if (tuSinhMa) tc.setMaThuCung(thuCungDAO.phatSinhMaThuCungTuDong());
+            try {
+                if (!thuCungDAO.themThuCung(tc)) {
+                    throw new SQLException("Thêm hồ sơ thú cưng thất bại!");
+                }
+                return;
+            } catch (SQLException e) {
+                if (tuSinhMa && lan < 3 && (e.getErrorCode() == 2627 || e.getErrorCode() == 2601)) continue;
+                throw e;
+            }
         }
     }
 

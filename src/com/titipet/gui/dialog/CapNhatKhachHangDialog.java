@@ -1,5 +1,6 @@
 package com.titipet.gui.dialog;
 
+import com.titipet.bus.AuthService;
 import com.titipet.bus.KhachHangService;
 import com.titipet.connectDB.ConnectDB;
 import com.titipet.entity.KhachHang;
@@ -214,6 +215,7 @@ public class CapNhatKhachHangDialog extends JDialog{
                 txtHoTen.setText(khachHangHienTai.getHoTen());
                 txtSoDienThoai.setText(khachHangHienTai.getSoDienThoai());
                 cbHangTV.setSelectedItem(khachHangHienTai.getHangTV());
+                cbHangTV.setEnabled(AuthService.laQuanLyHienTai());
 
                 // Tính tiền quy đổi theo công thức 1 điểm = 1.000đ từ BUS
                 int diem = khachHangHienTai.getDiemTichLuy();
@@ -270,7 +272,10 @@ public class CapNhatKhachHangDialog extends JDialog{
             // Gán thông tin mới
             khachHangHienTai.setHoTen(txtHoTen.getText().trim());
             khachHangHienTai.setSoDienThoai(txtSoDienThoai.getText().trim());
-            khachHangHienTai.setHangTV((HangTV) cbHangTV.getSelectedItem());
+            // Chỉ Quản lý được đổi cấp hạng; vai trò khác giữ nguyên hạng đã nạp từ DB
+            if (AuthService.laQuanLyHienTai()) {
+                khachHangHienTai.setHangTV((HangTV) cbHangTV.getSelectedItem());
+            }
 
             // Gọi BUS thực hiện cập nhật CSDL
             khachHangService.capNhatKhachHang(khachHangHienTai);

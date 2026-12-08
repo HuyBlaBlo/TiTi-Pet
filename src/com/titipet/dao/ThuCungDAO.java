@@ -156,15 +156,16 @@ public class ThuCungDAO {
      * Tự động sinh mã kế tiếp: PET001, PET002...
      */
     public String phatSinhMaThuCungTuDong() throws SQLException {
-        String sql = "SELECT TOP 1 maThuCung FROM dbo.ThuCung ORDER BY maThuCung DESC";
+        // Lấy số lớn nhất theo GIÁ TRỊ SỐ (không sắp theo chuỗi: "PET99" > "PET100" khi so chuỗi)
+        String sql = """
+            SELECT MAX(TRY_CAST(SUBSTRING(maThuCung, 4, 20) AS INT))
+            FROM dbo.ThuCung WHERE maThuCung LIKE 'PET%'
+            """;
         Connection con = getActiveConnection();
         try (Statement stmt = con.createStatement(); ResultSet rs = stmt.executeQuery(sql)) {
             if (rs.next()) {
-                String maMax = rs.getString("maThuCung");
-                if (maMax != null && maMax.matches(".*\\d+.*")) {
-                    int so = Integer.parseInt(maMax.replaceAll("\\D+", "")) + 1;
-                    return String.format("PET%03d", so);
-                }
+                int max = rs.getInt(1); // NULL -> 0
+                return String.format("PET%03d", max + 1);
             }
         }
         return "PET001";

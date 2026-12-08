@@ -2,6 +2,7 @@ package com.titipet.gui.dialog;
 
 import com.titipet.connectDB.ConnectDB;
 
+import com.titipet.bus.AuthService;
 import com.titipet.bus.KhachHangService;
 import com.titipet.entity.KhachHang;
 import com.titipet.entity.enums.HangTV;
@@ -159,6 +160,8 @@ public class ThemKhachHangDialog extends JDialog {
 
         // Mặc định chọn Thường
         cbHangTV.setSelectedItem(HangTV.THUONG);
+        // Chỉ Quản lý được chọn cấp hạng; vai trò khác bị khóa ở Thường
+        cbHangTV.setEnabled(AuthService.laQuanLyHienTai());
 
         JLabel lblRankHint = new JLabel("Chỉ quản lý thay đổi cấp hạng");
         lblRankHint.setFont(new Font("Segoe UI", Font.ITALIC, 11));
@@ -268,7 +271,7 @@ public class ThemKhachHangDialog extends JDialog {
                     null,
                     txtHoTen.getText().trim(),
                     txtSoDienThoai.getText().trim(),
-                    (HangTV) cbHangTV.getSelectedItem(),
+                    AuthService.laQuanLyHienTai() ? (HangTV) cbHangTV.getSelectedItem() : HangTV.THUONG,
                     0 // Điểm ban đầu mặc định là 0 điểm
             );
 

@@ -238,11 +238,18 @@ public class SanPhamPanel extends JPanel {
         rightActions.setOpaque(false);
 
         // Ô tra cứu sản phẩm (Live search)
-        txtTimKiemSanPham = new JTextField(15);
-        txtTimKiemSanPham.setFont(new Font("Segoe UI", Font.PLAIN, 13));
-        txtTimKiemSanPham.setPreferredSize(new Dimension(180, 36));
+        JLabel lblTimKiem = new JLabel("Tìm kiếm:");
+        lblTimKiem.setFont(new Font("Segoe UI", Font.BOLD, 13));
+        lblTimKiem.setForeground(COLOR_TEXT_DARK);
+
+        txtTimKiemSanPham = new JTextField(20);
+        txtTimKiemSanPham.setToolTipText("Nhập tên sản phẩm/dịch vụ...");
+        txtTimKiemSanPham.setFont(new Font("Segoe UI", Font.PLAIN, 14));
+        txtTimKiemSanPham.setBackground(Color.WHITE);
+        txtTimKiemSanPham.setForeground(COLOR_TEXT_DARK);
+        txtTimKiemSanPham.setPreferredSize(new Dimension(240, 38));
         txtTimKiemSanPham.setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createLineBorder(COLOR_BORDER, 1),
+                BorderFactory.createLineBorder(COLOR_PRIMARY_BLUE, 2),
                 new EmptyBorder(0, 10, 0, 10)
         ));
         txtTimKiemSanPham.getDocument().addDocumentListener(new javax.swing.event.DocumentListener() {
@@ -257,6 +264,7 @@ public class SanPhamPanel extends JPanel {
         btnThemSanPham = createSolidButton("+ Sản phẩm", COLOR_PRIMARY_BLUE, Color.WHITE);
         btnThemSanPham.addActionListener(e -> moDialogThemSanPham());
 
+        rightActions.add(lblTimKiem);
         rightActions.add(txtTimKiemSanPham);
         rightActions.add(btnThemSanPham);
 
@@ -410,13 +418,7 @@ public class SanPhamPanel extends JPanel {
         centerInfo.add(lblPrice);
 
         // 3. Nút chỉnh sửa 
-        JButton btnSua = new JButton("Chỉnh sửa sản phẩm");
-        btnSua.setFont(new Font("Segoe UI", Font.PLAIN, 11));
-        btnSua.setForeground(COLOR_TEXT_MUTED);
-        btnSua.setContentAreaFilled(false);
-        btnSua.setBorderPainted(false);
-        btnSua.setFocusPainted(false);
-        btnSua.setCursor(new Cursor(Cursor.HAND_CURSOR));
+        JButton btnSua = createSolidButton("Chỉnh sửa sản phẩm", COLOR_PRIMARY_BLUE, Color.WHITE);
         btnSua.setVisible(laQuanLy()); // Thu ngân sẽ không nhìn thấy
         btnSua.addActionListener(e -> moDialogCapNhatSanPham(sp));
 
@@ -503,10 +505,11 @@ public class SanPhamPanel extends JPanel {
     private static class SpaActionRenderer extends JButton implements TableCellRenderer {
         public SpaActionRenderer() {
             setText("Sửa");
-            setFont(new Font("Segoe UI", Font.PLAIN, 12));
-            setForeground(COLOR_PRIMARY_BLUE);
-            setBackground(new Color(239, 246, 255));
-            setBorder(BorderFactory.createLineBorder(new Color(191, 219, 254), 1));
+            setFont(new Font("Segoe UI", Font.BOLD, 13));
+            setForeground(Color.WHITE);
+            setBackground(COLOR_PRIMARY_BLUE);
+            setOpaque(true);
+            setBorder(BorderFactory.createLineBorder(COLOR_PRIMARY_BLUE, 1));
             setFocusPainted(false);
             setCursor(new Cursor(Cursor.HAND_CURSOR));
         }
@@ -524,10 +527,11 @@ public class SanPhamPanel extends JPanel {
         public SpaActionEditor(JCheckBox checkBox) {
             super(checkBox);
             btn = new JButton("Sửa");
-            btn.setFont(new Font("Segoe UI", Font.PLAIN, 12));
-            btn.setForeground(COLOR_PRIMARY_BLUE);
-            btn.setBackground(new Color(239, 246, 255));
-            btn.setBorder(BorderFactory.createLineBorder(new Color(191, 219, 254), 1));
+            btn.setFont(new Font("Segoe UI", Font.BOLD, 13));
+            btn.setForeground(Color.WHITE);
+            btn.setBackground(COLOR_PRIMARY_BLUE);
+            btn.setOpaque(true);
+            btn.setBorder(BorderFactory.createLineBorder(COLOR_PRIMARY_BLUE, 1));
             btn.setFocusPainted(false);
             btn.setCursor(new Cursor(Cursor.HAND_CURSOR));
 

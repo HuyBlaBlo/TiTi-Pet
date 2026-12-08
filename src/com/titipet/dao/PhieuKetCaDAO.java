@@ -122,7 +122,9 @@ public class PhieuKetCaDAO {
                 }
                 try (PreparedStatement ps = con.prepareStatement("""
                         UPDATE dbo.CaLamViec SET
-                        trangThai='CHO_XAC_NHAN', thoiGianKetThuc=SYSDATETIME()
+                        trangThai='CHO_XAC_NHAN',
+                        thoiGianKetThuc=CASE WHEN SYSDATETIME() > thoiGianBatDau
+                            THEN SYSDATETIME() ELSE DATEADD(SECOND, 1, thoiGianBatDau) END
                         WHERE maCa=? AND trangThai='DANG_MO'
                         """)) {
                     ps.setString(1, maCa);

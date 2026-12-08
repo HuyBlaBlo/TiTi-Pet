@@ -1,5 +1,6 @@
 package com.titipet.gui.panel;
 
+import com.titipet.gui.component.DatePickerField;
 import com.titipet.gui.component.TieuDeManHinhPanel;
 import com.titipet.bus.AuthService;
 import com.titipet.bus.ThongKeService;
@@ -44,8 +45,13 @@ public final class ThongKePanel extends JPanel {
             java.text.NumberFormat.getIntegerInstance(Locale.forLanguageTag("vi-VN"));
 
     private final ThongKeService service;
-    private final JTextField tuNgay = new JTextField(10);
-    private final JTextField denNgay = new JTextField(10);
+    private final DatePickerField tuNgay = new DatePickerField(null);
+    private final DatePickerField denNgay = new DatePickerField(null);
+    private final java.util.Map<String, JButton> nutNhanh = new java.util.LinkedHashMap<>();
+    private JLabel tieuDeBieuDo;
+    private JLabel moTaBieuDo;
+    /** Có thay đổi bộ lọc trong lúc đang tải: tải lại ngay khi xong. */
+    private boolean canTaiLai;
     private final JButton taiLai = nut("Xem báo cáo", BLUE, WHITE);
     private final JLabel trangThai = chu("Đang tải dữ liệu SQL Server...", 12, MUTED, false);
     private final JLabel[] soThe = new JLabel[4];
@@ -81,9 +87,10 @@ public final class ThongKePanel extends JPanel {
         setBackground(BG);
         setLayout(new BorderLayout());
         LocalDate homNay = LocalDate.now();
-        tuNgay.setText(homNay.minusDays(6).format(VN_DATE));
-        denNgay.setText(homNay.format(VN_DATE));
+        tuNgay.setDate(homNay.minusDays(6));
+        denNgay.setDate(homNay);
         taoGiaoDien();
+        danhDauNutNhanh("7 ngày");
         SwingUtilities.invokeLater(this::taiDuLieu);
     }
 
@@ -147,24 +154,68 @@ public final class ThongKePanel extends JPanel {
         form.add(tuNgay);
         form.add(chu("Đến ngày", 12, NAVY, true));
         form.add(denNgay);
-        JButton bay = nut("7 ngày", new Color(229, 240, 255), BLUE);
-        JButton baMuoi = nut("30 ngày", new Color(229, 240, 255), BLUE);
-        bay.addActionListener(e -> chonNhanh(7));
-        baMuoi.addActionListener(e -> chonNhanh(30));
-        form.add(bay);
-        form.add(baMuoi);
+
+        // Không cho chọn ngày tương lai; từ ngày <= đến ngày
+        LocalDate homNay = LocalDate.now();
+        tuNgay.setMaxDate(homNay);
+        denNgay.setMaxDate(homNay);
+        capNhatGioiHanNgay();
+        tuNgay.setOnDateSelected(d -> {
+            if (denNgay.getDate() != null && denNgay.getDate().isBefore(d)) denNgay.setDate(d);
+            locThayDoi();
+        });
+        denNgay.setOnDateSelected(d -> {
+            if (tuNgay.getDate() != null && tuNgay.getDate().isAfter(d)) tuNgay.setDate(d);
+            locThayDoi();
+        });
+
+        form.add(chu("  Nhanh:", 12, MUTED, true));
+        themNutNhanh(form, "Hôm nay", () -> new LocalDate[]{LocalDate.now(), LocalDate.now()});
+        themNutNhanh(form, "7 ngày", () -> new LocalDate[]{LocalDate.now().minusDays(6), LocalDate.now()});
+        themNutNhanh(form, "30 ngày", () -> new LocalDate[]{LocalDate.now().minusDays(29), LocalDate.now()});
+        themNutNhanh(form, "Tháng này", () -> new LocalDate[]{LocalDate.now().withDayOfMonth(1), LocalDate.now()});
+        themNutNhanh(form, "Tháng trước", () -> {
+            LocalDate dauThangTruoc = LocalDate.now().minusMonths(1).withDayOfMonth(1);
+            return new LocalDate[]{dauThangTruoc, dauThangTruoc.withDayOfMonth(dauThangTruoc.lengthOfMonth())};
+        });
         form.add(taiLai);
         taiLai.addActionListener(e -> taiDuLieu());
-        tuNgay.addActionListener(e -> taiDuLieu());
-        denNgay.addActionListener(e -> taiDuLieu());
         p.add(form, BorderLayout.CENTER);
         return p;
     }
 
-    private void chonNhanh(int soNgay) {
-        LocalDate homNay = LocalDate.now();
-        tuNgay.setText(homNay.minusDays(soNgay - 1).format(VN_DATE));
-        denNgay.setText(homNay.format(VN_DATE));
+    private void themNutNhanh(JPanel form, String ten, java.util.function.Supplier<LocalDate[]> khoangNgay) {
+        JButton b = nut(ten, new Color(229, 240, 255), BLUE);
+        b.addActionListener(e -> {
+            LocalDate[] k = khoangNgay.get();
+            tuNgay.setDate(k[0]);
+            denNgay.setDate(k[1]);
+            capNhatGioiHanNgay();
+            danhDauNutNhanh(ten);
+            taiDuLieu();
+        });
+        nutNhanh.put(ten, b);
+        form.add(b);
+    }
+
+    /** Tô đậm nút khoảng nhanh đang áp dụng; null = chọn tay, không nút nào được tô. */
+    private void danhDauNutNhanh(String ten) {
+        nutNhanh.forEach((k, b) -> {
+            boolean chon = k.equals(ten);
+            b.setBackground(chon ? BLUE : new Color(229, 240, 255));
+            b.setForeground(chon ? WHITE : BLUE);
+        });
+    }
+
+    private void capNhatGioiHanNgay() {
+        tuNgay.setMaxDate(denNgay.getDate() != null ? denNgay.getDate() : LocalDate.now());
+        denNgay.setMinDate(tuNgay.getDate());
+    }
+
+    /** Người dùng tự chọn ngày: bỏ tô nút nhanh, cập nhật giới hạn và tải lại. */
+    private void locThayDoi() {
+        capNhatGioiHanNgay();
+        danhDauNutNhanh(null);
         taiDuLieu();
     }
 
@@ -210,8 +261,10 @@ public final class ThongKePanel extends JPanel {
         gbc.insets = new Insets(0, 0, 0, 9);
         gbc.gridx = 0;
         gbc.weightx = 0.64;
-        JPanel left = khung("Doanh thu trong 7 ngày cuối của khoảng lọc",
+        JPanel left = khung("Doanh thu thuần theo ngày",
                 "Tiền hóa đơn trừ hoàn trả hàng theo ngày phát sinh");
+        tieuDeBieuDo = (JLabel) left.getClientProperty("tieuDe");
+        moTaBieuDo = (JLabel) left.getClientProperty("moTa");
         JPanel chartSection = trong(new BorderLayout(0, 10));
         bieuDo.setPreferredSize(new Dimension(400, 235));
         chartSection.add(bieuDo, BorderLayout.CENTER);
@@ -270,15 +323,23 @@ public final class ThongKePanel extends JPanel {
 
     /** Gọi khi mở lại menu để báo cáo cập nhật mà không khóa giao diện. */
     public void taiDuLieu() {
-        if (dangTai != null && !dangTai.isDone()) return;
-        LocalDate tu, den;
-        try {
-            tu = LocalDate.parse(tuNgay.getText().trim(), VN_DATE);
-            den = LocalDate.parse(denNgay.getText().trim(), VN_DATE);
-            if (tu.isAfter(den)) throw new IllegalArgumentException("Ngày bắt đầu phải trước ngày kết thúc.");
-        } catch (RuntimeException ex) {
-            JOptionPane.showMessageDialog(this,
-                    "Nhập ngày theo định dạng dd/MM/yyyy và bảo đảm khoảng ngày hợp lệ.",
+        if (dangTai != null && !dangTai.isDone()) {
+            canTaiLai = true;
+            return;
+        }
+        LocalDate tu = tuNgay.getDate(), den = denNgay.getDate();
+        if (tu == null || den == null) {
+            JOptionPane.showMessageDialog(this, "Vui lòng chọn đầy đủ từ ngày và đến ngày.",
+                    "Ngày thống kê không hợp lệ", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+        if (tu.isAfter(den)) {
+            JOptionPane.showMessageDialog(this, "Từ ngày phải trước hoặc bằng đến ngày.",
+                    "Ngày thống kê không hợp lệ", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+        if (java.time.temporal.ChronoUnit.DAYS.between(tu, den) > 365) {
+            JOptionPane.showMessageDialog(this, "Chỉ xem tối đa 366 ngày mỗi lần.",
                     "Ngày thống kê không hợp lệ", JOptionPane.WARNING_MESSAGE);
             return;
         }
@@ -293,6 +354,10 @@ public final class ThongKePanel extends JPanel {
                 taiLai.setEnabled(true);
                 try {
                     hienThi(get());
+                    if (canTaiLai) {
+                        canTaiLai = false;
+                        SwingUtilities.invokeLater(ThongKePanel.this::taiDuLieu);
+                    }
                 } catch (InterruptedException ex) {
                     Thread.currentThread().interrupt();
                     hienThiLoi("Đã gián đoạn tải báo cáo.");
@@ -323,7 +388,13 @@ public final class ThongKePanel extends JPanel {
         ghiChuThe[1].setText("Trước phân bổ ưu đãi/thuế");
         ghiChuThe[2].setText("Đã trừ hoàn tiền mặt");
         ghiChuThe[3].setText("Trong khoảng đã chọn");
-        bieuDo.setNgay(d.bayNgay());
+        boolean theoThang = ThongKeDAO.bieuDoTheoThang(baoCao.tuNgay(), baoCao.denNgay());
+        bieuDo.setNgay(d.bayNgay(), theoThang);
+        tieuDeBieuDo.setText(theoThang ? "Doanh thu thuần theo tháng" : "Doanh thu thuần theo ngày");
+        moTaBieuDo.setText("Tiền hóa đơn trừ hoàn trả hàng, " + baoCao.tuNgay().format(VN_DATE)
+                + " – " + baoCao.denNgay().format(VN_DATE)
+                + (theoThang ? " (khoảng trên " + ThongKeDAO.NGAY_TOI_DA_BIEU_DO
+                        + " ngày nên gộp theo tháng)" : ""));
 
         theoKenh.removeAll();
         for (Kenh kenh : d.theoKenh()) {
@@ -491,9 +562,13 @@ public final class ThongKePanel extends JPanel {
         JPanel p = the(new BorderLayout(0, 14));
         p.setBorder(new EmptyBorder(20, 20, 20, 20));
         JPanel top = cot();
-        top.add(chu(tieuDe, 16, NAVY, true));
+        JLabel lblTieuDe = chu(tieuDe, 16, NAVY, true);
+        JLabel lblMoTa = chu(moTa, 11, MUTED, false);
+        p.putClientProperty("tieuDe", lblTieuDe);
+        p.putClientProperty("moTa", lblMoTa);
+        top.add(lblTieuDe);
         top.add(khoang(4));
-        top.add(chu(moTa, 11, MUTED, false));
+        top.add(lblMoTa);
         p.add(top, BorderLayout.NORTH);
         return p;
     }
@@ -554,11 +629,8 @@ public final class ThongKePanel extends JPanel {
         return Box.createVerticalStrut(height);
     }
 
-    private static void dinhDangO(JTextField t) {
-        t.setColumns(10);
-        t.setPreferredSize(new Dimension(112, 36));
-        t.setFont(new Font("Segoe UI", Font.PLAIN, 12));
-        t.setToolTipText("dd/MM/yyyy");
+    private static void dinhDangO(DatePickerField t) {
+        t.setPreferredSize(new Dimension(135, 36));
     }
 
     private static JTable taoBang(DefaultTableModel model) {
@@ -596,9 +668,11 @@ public final class ThongKePanel extends JPanel {
     /** Biểu đồ cột Java2D, không cần thư viện biểu đồ bên ngoài. */
     private static final class BieuDoCot extends JPanel {
         private List<NgayDoanhThu> days = List.of();
+        private boolean theoThang;
         BieuDoCot() { setOpaque(false); }
-        void setNgay(List<NgayDoanhThu> data) {
+        void setNgay(List<NgayDoanhThu> data, boolean theoThang) {
             days = List.copyOf(data);
+            this.theoThang = theoThang;
             repaint();
         }
         @Override protected void paintComponent(Graphics g) {
@@ -644,7 +718,7 @@ public final class ThongKePanel extends JPanel {
                     g2.setColor(v < 0 ? new Color(213, 101, 90) : BLUE);
                     g2.fill(new RoundRectangle2D.Double(xPos, y, barW, height, 8, 8));
                     g2.setColor(NAVY);
-                    String label = x.ngay().format(DateTimeFormatter.ofPattern("dd/MM"));
+                    String label = x.ngay().format(DateTimeFormatter.ofPattern(theoThang ? "MM/yy" : "dd/MM"));
                     int textW = g2.getFontMetrics().stringWidth(label);
                     g2.drawString(label, xPos + (barW - textW) / 2, top + h + 21);
                     String val = compact(x.thuan());

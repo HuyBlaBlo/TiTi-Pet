@@ -11,7 +11,6 @@ import javax.swing.*;
 import javax.swing.border.EmptyBorder;
 import java.awt.*;
 import java.math.BigDecimal;
-import java.util.List;
 
 public class ThemThuCungDialog extends JDialog{
 	
@@ -19,13 +18,15 @@ public class ThemThuCungDialog extends JDialog{
     private final KhachHangService khachHangService;
 
     // Các thành phần nhập liệu trên giao diện
-    private JComboBox<KhachHang> cbChuNuoi;
+    private JTextField txtChuNuoi;   // ô tìm / hiển thị chủ nuôi
+    private KhachHang chuNuoiDaChon;
     private JTextField txtTenThuCung;
     private JComboBox<LoaiThuCungApDung> cbLoai;
     private JTextField txtCanNang;
     private JTextField txtTinhTrangLong;
     private JTextArea txtGhiChu;
     private JButton btnThemKhachNhanh;
+    private JButton btnTimKhach;
     private ThuCung thuCungMoi;
     private JButton btnLuu;
 
@@ -41,7 +42,6 @@ public class ThemThuCungDialog extends JDialog{
         this.khachHangService = khService;
 
         initComponents();
-        loadDanhSachKhachHang(null);
     }
 
     /**
@@ -56,11 +56,10 @@ public class ThemThuCungDialog extends JDialog{
         this.thuCungService = new ThuCungService();
         this.khachHangService = new KhachHangService();
         initComponents();
-        cbChuNuoi.removeAllItems();
-        cbChuNuoi.addItem(chuNuoi);
-        cbChuNuoi.setSelectedItem(chuNuoi);
-        cbChuNuoi.setEnabled(false);
+        chonKhachHang(chuNuoi);
+        txtChuNuoi.setEditable(false);
         btnThemKhachNhanh.setVisible(false);
+        btnTimKhach.setVisible(false);
         setLocationRelativeTo(owner);
     }
 
@@ -117,12 +116,12 @@ public class ThemThuCungDialog extends JDialog{
         JPanel lblGroup = new JPanel(new BorderLayout());
         lblGroup.setOpaque(false);
 
-        JLabel lblChuNuoi = new JLabel("Chủ nuôi *");
-        lblChuNuoi.setFont(new Font("Segoe UI", Font.BOLD, 12));
+        JLabel lblChuNuoi = new JLabel("Chủ nuôi * (nhập tên/SĐT)");
+        lblChuNuoi.setFont(new Font("Segoe UI", Font.BOLD, 14));
         lblChuNuoi.setForeground(COLOR_TEXT_DARK);
 
         btnThemKhachNhanh = new JButton("+ Thêm khách mới");
-        btnThemKhachNhanh.setFont(new Font("Segoe UI", Font.PLAIN, 11));
+        btnThemKhachNhanh.setFont(new Font("Segoe UI", Font.PLAIN, 13));
         btnThemKhachNhanh.setForeground(COLOR_PRIMARY_BLUE);
         btnThemKhachNhanh.setBorder(BorderFactory.createEmptyBorder(0, 4, 0, 4));
         btnThemKhachNhanh.setContentAreaFilled(false);
@@ -132,33 +131,41 @@ public class ThemThuCungDialog extends JDialog{
             dlg.setVisible(true);
             // Chọn đúng khách vừa tạo; nếu hủy thì giữ nguyên lựa chọn hiện tại
             KhachHang vuaTao = dlg.getKhachHangMoi();
-            loadDanhSachKhachHang(vuaTao != null ? vuaTao : (KhachHang) cbChuNuoi.getSelectedItem());
+            chonKhachHang(vuaTao);
         });
 
         lblGroup.add(lblChuNuoi, BorderLayout.WEST);
+        btnTimKhach = new JButton("Tìm");
+        btnTimKhach.setFont(new Font("Segoe UI", Font.BOLD, 14));
+        btnTimKhach.setBackground(COLOR_PRIMARY_BLUE);
+        btnTimKhach.setForeground(Color.WHITE);
+        btnTimKhach.setFocusPainted(false);
+        btnTimKhach.setBorder(BorderFactory.createEmptyBorder(0, 14, 0, 14));
+        btnTimKhach.setCursor(new Cursor(Cursor.HAND_CURSOR));
+        btnTimKhach.setToolTipText("Tìm khách hàng theo tên hoặc số điện thoại");
+        btnTimKhach.addActionListener(e -> moTimKhachHang());
         lblGroup.add(btnThemKhachNhanh, BorderLayout.EAST);
 
-        cbChuNuoi = new JComboBox<>();
-        cbChuNuoi.setPreferredSize(new Dimension(0, 38));
-        cbChuNuoi.setFont(new Font("Segoe UI", Font.PLAIN, 13));
-        cbChuNuoi.setBackground(Color.WHITE);
-        cbChuNuoi.setRenderer(new DefaultListCellRenderer() {
-        	@Override
-            public Component getListCellRendererComponent(JList<?> list, Object value, int index, boolean isSelected, boolean cellHasFocus) {
-                super.getListCellRendererComponent(list, value, index, isSelected, cellHasFocus);
-                if (value instanceof KhachHang kh) {
-                    String ten = kh.getHoTen() != null ? kh.getHoTen() : "";
-                    String sdt = kh.getSoDienThoai() != null ? kh.getSoDienThoai() : "";
-                    setText(ten + (sdt.isEmpty() ? "" : " - " + sdt));
-                } else if (value == null) {
-                    setText("-- Chọn chủ nuôi --");
-                }
-                return this;
+        txtChuNuoi = createInputField();
+        txtChuNuoi.setToolTipText("Nhập tên hoặc số điện thoại khách hàng rồi nhấn Enter / nút Tìm");
+        txtChuNuoi.addActionListener(e -> moTimKhachHang());
+        txtChuNuoi.getDocument().addDocumentListener(new javax.swing.event.DocumentListener() {
+            private void doi() {
+                // Chỉ đổi màu: xanh = khớp khách đã chọn, đen = đang gõ lại (chưa chọn)
+                boolean khop = chuNuoiDaChon != null && txtChuNuoi.getText().equals(hienThi(chuNuoiDaChon));
+                txtChuNuoi.setForeground(khop ? COLOR_PRIMARY_BLUE : Color.BLACK);
             }
+            public void insertUpdate(javax.swing.event.DocumentEvent e) { doi(); }
+            public void removeUpdate(javax.swing.event.DocumentEvent e) { doi(); }
+            public void changedUpdate(javax.swing.event.DocumentEvent e) { doi(); }
         });
 
         chuNuoiGroup.add(lblGroup, BorderLayout.NORTH);
-        chuNuoiGroup.add(cbChuNuoi, BorderLayout.CENTER);
+        JPanel chonKhachRow = new JPanel(new BorderLayout(6, 0));
+        chonKhachRow.setOpaque(false);
+        chonKhachRow.add(txtChuNuoi, BorderLayout.CENTER);
+        chonKhachRow.add(btnTimKhach, BorderLayout.EAST);
+        chuNuoiGroup.add(chonKhachRow, BorderLayout.CENTER);
         formPanel.add(chuNuoiGroup, gbc);
 
         // HÀNG 1 - CỘT PHẢI: TÊN THÚ CƯNG
@@ -171,9 +178,9 @@ public class ThemThuCungDialog extends JDialog{
         gbc.gridx = 0;
         gbc.gridy = 1;
         gbc.insets = new Insets(0, 0, 12, 8);
-        cbLoai = new JComboBox<>(LoaiThuCungApDung.values());
-        cbLoai.setPreferredSize(new Dimension(0, 38));
-        cbLoai.setFont(new Font("Segoe UI", Font.PLAIN, 13));
+        cbLoai = new JComboBox<>(new LoaiThuCungApDung[] { LoaiThuCungApDung.CHO, LoaiThuCungApDung.MEO });
+        cbLoai.setPreferredSize(new Dimension(0, 42));
+        cbLoai.setFont(new Font("Segoe UI", Font.PLAIN, 15));
         cbLoai.setBackground(Color.WHITE);
         formPanel.add(createFieldGroup("Loài *", cbLoai), gbc);
 
@@ -203,11 +210,11 @@ public class ThemThuCungDialog extends JDialog{
         ghiChuPanel.setOpaque(false);
 
         JLabel lblGhiChu = new JLabel("Ghi chú cần lưu ý");
-        lblGhiChu.setFont(new Font("Segoe UI", Font.BOLD, 12));
+        lblGhiChu.setFont(new Font("Segoe UI", Font.BOLD, 14));
         lblGhiChu.setForeground(COLOR_TEXT_DARK);
 
         txtGhiChu = new JTextArea(3, 0);
-        txtGhiChu.setFont(new Font("Segoe UI", Font.PLAIN, 13));
+        txtGhiChu.setFont(new Font("Segoe UI", Font.PLAIN, 15));
         txtGhiChu.setLineWrap(true);
         txtGhiChu.setWrapStyleWord(true);
         txtGhiChu.setBorder(new EmptyBorder(8, 10, 8, 10));
@@ -215,6 +222,8 @@ public class ThemThuCungDialog extends JDialog{
         JScrollPane scrollGhiChu = new JScrollPane(txtGhiChu);
         scrollGhiChu.setBorder(BorderFactory.createLineBorder(COLOR_BORDER, 1));
 
+        lblGhiChu.setAlignmentX(Component.LEFT_ALIGNMENT);
+        scrollGhiChu.setAlignmentX(Component.LEFT_ALIGNMENT);
         ghiChuPanel.add(lblGhiChu);
         ghiChuPanel.add(Box.createVerticalStrut(6));
         ghiChuPanel.add(scrollGhiChu);
@@ -242,38 +251,39 @@ public class ThemThuCungDialog extends JDialog{
         add(mainCard, BorderLayout.CENTER);
 
         pack();
-        setSize(600, 460);
+        setSize(680, 520);
         setLocationRelativeTo(getParent());
         setResizable(false);
     }
 
-    private void loadDanhSachKhachHang(KhachHang canChon) {
-        cbChuNuoi.removeAllItems();
-        try {
-            List<KhachHang> ds = khachHangService.layTatCaKhachHang();
-            if (ds == null || ds.isEmpty()) {
-                System.out.println("[DEBUG] Không tìm thấy khách hàng nào trong CSDL!");
-                return;
-            }
-            for (KhachHang kh : ds) {
-                cbChuNuoi.addItem(kh);
-            }
-            if (canChon != null) {
-                cbChuNuoi.setSelectedItem(canChon); // so khớp theo mã khách hàng
-            }
-            if (cbChuNuoi.getSelectedItem() == null && cbChuNuoi.getItemCount() > 0) {
-                cbChuNuoi.setSelectedIndex(0);
-            }
-        } catch (Exception ex) {
-            System.err.println("[LỖI LOAD KHÁCH HÀNG]: " + ex.getMessage());
-            ex.printStackTrace();
-        }
+    private static String hienThi(KhachHang kh) {
+        String ten = kh.getHoTen() != null ? kh.getHoTen() : "";
+        String sdt = kh.getSoDienThoai() != null ? kh.getSoDienThoai() : "";
+        return ten + (sdt.isEmpty() ? "" : " - " + sdt);
+    }
+
+    /** Gán khách hàng được chọn và hiển thị "Họ tên - SĐT" trong ô chủ nuôi. */
+    private void chonKhachHang(KhachHang kh) {
+        if (kh == null) return;
+        chuNuoiDaChon = kh;
+        txtChuNuoi.setText(hienThi(kh));
+        txtChuNuoi.setForeground(COLOR_PRIMARY_BLUE);
+    }
+
+    /** Mở dialog tìm khách hàng với từ khóa đang gõ (tên / SĐT / mã); khách chọn được gán vào ô chủ nuôi. */
+    private void moTimKhachHang() {
+        if (!txtChuNuoi.isEditable()) return;
+        boolean daKhop = chuNuoiDaChon != null && txtChuNuoi.getText().equals(hienThi(chuNuoiDaChon));
+        String tuKhoa = daKhop ? "" : txtChuNuoi.getText().trim();
+        TimKhachHangDialog dlg = new TimKhachHangDialog(this, khachHangService, tuKhoa);
+        dlg.setVisible(true);
+        chonKhachHang(dlg.getKhachHangDaChon());
     }
 
     private JTextField createInputField() {
         JTextField field = new JTextField();
-        field.setPreferredSize(new Dimension(0, 38));
-        field.setFont(new Font("Segoe UI", Font.PLAIN, 13));
+        field.setPreferredSize(new Dimension(0, 42));
+        field.setFont(new Font("Segoe UI", Font.PLAIN, 15));
         field.setBorder(BorderFactory.createCompoundBorder(
                 BorderFactory.createLineBorder(COLOR_BORDER, 1),
                 new EmptyBorder(0, 12, 0, 12)
@@ -287,8 +297,10 @@ public class ThemThuCungDialog extends JDialog{
         panel.setOpaque(false);
 
         JLabel label = new JLabel(labelText);
-        label.setFont(new Font("Segoe UI", Font.BOLD, 12));
+        label.setFont(new Font("Segoe UI", Font.BOLD, 14));
         label.setForeground(COLOR_TEXT_DARK);
+        label.setAlignmentX(Component.LEFT_ALIGNMENT);
+        comp.setAlignmentX(Component.LEFT_ALIGNMENT);
 
         panel.add(label);
         panel.add(Box.createVerticalStrut(6));
@@ -300,9 +312,11 @@ public class ThemThuCungDialog extends JDialog{
         if (!btnLuu.isEnabled()) return;
         btnLuu.setEnabled(false); // tránh bấm lưu nhiều lần
         try {
-            KhachHang chuNuoi = (KhachHang) cbChuNuoi.getSelectedItem();
+            // Chỉ hợp lệ khi nội dung ô vẫn khớp khách đã chọn (gõ lại = phải chọn lại)
+            KhachHang chuNuoi = (chuNuoiDaChon != null && txtChuNuoi.getText().equals(hienThi(chuNuoiDaChon)))
+                    ? chuNuoiDaChon : null;
             if (chuNuoi == null) {
-                throw new IllegalArgumentException("Vui lòng chọn chủ nuôi!");
+                throw new IllegalArgumentException("Vui lòng tìm và chọn chủ nuôi (nhập tên/SĐT rồi bấm Tìm)!");
             }
 
             String ten = txtTenThuCung.getText().trim();

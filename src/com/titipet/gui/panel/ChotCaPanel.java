@@ -218,6 +218,11 @@ public class ChotCaPanel extends JPanel {
                     }
             );
 
+            for (JCheckBox box : new JCheckBox[]{
+                    checkTienMat, checkChuyenKhoan, checkHoaDon, checkSaiLech}) {
+                box.addActionListener(e -> tinhChenhLech());
+            }
+
             taiCa();
 
         } else if (vaiTro == VaiTro.QUAN_LY) {
@@ -812,27 +817,52 @@ private void moCa() {
             chenhLechLabel.setForeground(WARNING_TEXT);
         }
 
-        boolean ready =
-                "DANG_MO".equals(caDangXem.trangThai())
-                && caDangXem.soHoaDon() > 0
-                && caDangXem.hoaDonChuaPhanLoai() == 0
-                && caDangXem.doanhThuQuaSan().signum() == 0;
+        // Gom các điều kiện còn thiếu để báo rõ lý do nút đang bị khóa.
+        // Ghi chú: tiền thực tế bắt buộc KHỚP tiền mặt dự kiến — quy tắc nghiệp vụ đã được
+        // PhieuKetCaDAO.guiPhieu kiểm tra phía CSDL nên giao diện giữ cùng ràng buộc.
+        java.util.List<String> thieu = new java.util.ArrayList<>();
+        boolean dangMo = "DANG_MO".equals(caDangXem.trangThai());
 
-        if (ready) {
-            try {
-                ready = docTien(tienMatThucTe.getText())
-                        .compareTo(caDangXem.tienMatDuKien()) == 0;
-            } catch (IllegalArgumentException ex) {
-                ready = false;
+        if (dangMo) {
+            if (caDangXem.soHoaDon() == 0) {
+                thieu.add("chưa có hóa đơn đã thanh toán trong ca");
             }
+            if (caDangXem.hoaDonChuaPhanLoai() > 0) {
+                thieu.add("có hóa đơn chưa xác định hình thức thanh toán");
+            }
+            if (caDangXem.doanhThuQuaSan().signum() != 0) {
+                thieu.add("ca có doanh thu qua sàn (chưa hỗ trợ kết ca)");
+            }
+            try {
+                BigDecimal nhap = docTien(tienMatThucTe.getText());
+                BigDecimal lech = nhap.subtract(caDangXem.tienMatDuKien());
+                if (lech.signum() != 0) {
+                    thieu.add("tiền nhập lệch " + tien(lech) + " so với dự kiến "
+                            + tien(caDangXem.tienMatDuKien()) + ", hãy kiểm đếm/kiểm tra hóa đơn");
+                }
+            } catch (IllegalArgumentException ex) {
+                thieu.add("tiền mặt thực tế chưa nhập hoặc chưa hợp lệ");
+            }
+            java.util.List<String> chuaTich = new java.util.ArrayList<>();
+            if (!checkTienMat.isSelected()) chuaTich.add("\"" + checkTienMat.getText() + "\"");
+            if (!checkChuyenKhoan.isSelected()) chuaTich.add("\"" + checkChuyenKhoan.getText() + "\"");
+            if (!checkHoaDon.isSelected()) chuaTich.add("\"" + checkHoaDon.getText() + "\"");
+            if (!checkSaiLech.isSelected()) chuaTich.add("\"" + checkSaiLech.getText() + "\"");
+            if (!chuaTich.isEmpty()) {
+                thieu.add("chưa tích: " + String.join("; ", chuaTich));
+            }
+        } else {
+            thieu.add("ca không ở trạng thái đang mở");
         }
 
-        ready = ready
-                && checkTienMat.isSelected()
-                && checkChuyenKhoan.isSelected()
-                && checkHoaDon.isSelected()
-                && checkSaiLech.isSelected();
-
+        boolean ready = thieu.isEmpty();
+        if (dangMo) {
+            String lyDo = ready ? "" : "<html>Chưa thể gửi phiếu:<br>• "
+                    + String.join("<br>• ", thieu) + "</html>";
+            loiKhongCoCa.setText(lyDo);
+        }
+        guiPhieu.setToolTipText(ready ? null
+                : "Chưa thể gửi phiếu: " + String.join("; ", thieu));
         guiPhieu.setEnabled(ready);
     }
 
@@ -1301,17 +1331,6 @@ private void moCa() {
         box.setPreferredSize(new Dimension(280, 43));
         box.setAlignmentX(Component.LEFT_ALIGNMENT);
 
-        box.addActionListener(e -> {
-            ChotCaPanel owner = (ChotCaPanel)
-                    SwingUtilities.getAncestorOfClass(
-                            ChotCaPanel.class, box
-                    );
-
-            if (owner != null) {
-                owner.tinhChenhLech();
-            }
-        });
-
         return box;
     }
 
@@ -1381,8 +1400,8 @@ private void moCa() {
         String value = raw == null
                 ? ""
                 : raw.strip()
-                     .replace(".", "")
-                     .replace(" ", "");
+                     .replaceAll("(?i)(vnđ|vnd|đ|d)$", "")   // hậu tố tiền tệ
+                     .replaceAll("[\\s\\u00A0.,]", "");        // khoảng trắng, dấu chấm/phẩy ngăn cách
 
         if (!value.matches("[0-9]+")) {
             throw new IllegalArgumentException(

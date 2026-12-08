@@ -18,7 +18,8 @@ public final class QuanLyDichVuSpaDialog extends JDialog {
     private final JTextField gia = new JTextField(24);
     private final JTextField thue = new JTextField("0", 24);
     private final JTextField thoiGian = new JTextField("60", 24);
-    private final JComboBox<LoaiThuCungApDung> loai = new JComboBox<>(LoaiThuCungApDung.values());
+    private final JComboBox<LoaiThuCungApDung> loai = new JComboBox<>(
+            new LoaiThuCungApDung[]{LoaiThuCungApDung.CHO, LoaiThuCungApDung.MEO});
     private final JCheckBox giaDaCoThue = new JCheckBox("Đơn giá đã bao gồm thuế");
     private final JCheckBox hoatDong = new JCheckBox("Dịch vụ đang hoạt động", true);
 
@@ -69,7 +70,11 @@ public final class QuanLyDichVuSpaDialog extends JDialog {
             gia.setText(data.getDonGiaCoBan().toPlainString());
             thue.setText(data.getThueSuat().toPlainString());
             thoiGian.setText(String.valueOf(data.getThoiLuongPhut()));
+            // Dịch vụ cũ có thể là CA_HAI (không còn trong danh sách) -> mặc định Chó
             loai.setSelectedItem(data.getLoaiThuCungApDung());
+            if (loai.getSelectedItem() == null || loai.getSelectedIndex() < 0) {
+                loai.setSelectedItem(LoaiThuCungApDung.CHO);
+            }
             giaDaCoThue.setSelected(data.isGiaDaBaoGomThue());
             hoatDong.setSelected(data.isDangHoatDong());
         }
@@ -89,6 +94,10 @@ public final class QuanLyDichVuSpaDialog extends JDialog {
 
     private void luu() {
         try {
+            if (loai.getSelectedItem() == null) {
+                JOptionPane.showMessageDialog(this, "Vui lòng chọn loài thú cưng.");
+                return;
+            }
             data.setTenDichVu(ten.getText().strip());
             data.setDonGiaCoBan(new BigDecimal(gia.getText().strip().replace(",", "")));
             data.setThueSuat(new BigDecimal(thue.getText().strip().replace(",", ".")));
