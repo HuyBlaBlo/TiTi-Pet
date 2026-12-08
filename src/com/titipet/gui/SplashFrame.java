@@ -2,19 +2,15 @@ package com.titipet.gui;
 
 import com.titipet.bus.AuthService;
 import com.titipet.connectDB.ConnectDB;
+import com.titipet.util.ResourceLoader;
 import com.titipet.util.RoundedPannelLinear;
 
-import javax.imageio.ImageIO;
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
 import java.awt.*;
 import java.awt.geom.Ellipse2D;
 import java.awt.geom.RoundRectangle2D;
 import java.awt.image.BufferedImage;
-import java.io.IOException;
-import java.net.URL;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.sql.SQLException;
 import java.util.List;
 
@@ -270,33 +266,13 @@ public class SplashFrame extends JFrame {
 
         private BufferedImage loadLogoImage() {
             String[] candidatePaths = {
-                    "/resources/icons/logo.png",
-                    "/icons/logo.png",
-                    "/resources/images/login/logo.png",
-                    "/images/login/logo.png"
+                    "resources/icons/logo.png",
+                    "resources/images/login/logo.png"
             };
-
             for (String p : candidatePaths) {
-                try {
-                    URL res = SplashFrame.class.getResource(p);
-                    if (res != null) {
-                        return ImageIO.read(res);
-                    }
-                } catch (IOException ignored) {
-                }
-            }
-
-            // Kiểm tra file trên ổ đĩa
-            Path[] fileCandidates = {
-                    Path.of("resources", "icons", "logo.png"),
-                    Path.of("resources", "images", "login", "logo.png")
-            };
-            for (Path f : fileCandidates) {
-                if (Files.isRegularFile(f)) {
-                    try {
-                        return ImageIO.read(f.toFile());
-                    } catch (IOException ignored) {
-                    }
+                if (ResourceLoader.url(p) != null) {
+                    BufferedImage img = ResourceLoader.image(p);
+                    if (img != null) return img;
                 }
             }
             return null;

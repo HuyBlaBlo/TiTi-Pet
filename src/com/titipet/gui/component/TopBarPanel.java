@@ -181,7 +181,7 @@ public class TopBarPanel extends JPanel {
 
         right.add(taoNhanVaiTro(role), gbc);
 
-        JButton account = new JButton(name, SidebarPanel.taiIcon("👤.png", 30, null));
+        JButton account = new JButton(name, SidebarPanel.taiIcon("user.png", 30, null));
         account.setForeground(NAVY);
         account.setFont(chu(true, CO_CHINH));
         account.setBorder(new EmptyBorder(0, 0, 0, 0));
@@ -286,7 +286,7 @@ public class TopBarPanel extends JPanel {
             super(PosUI.SOFT_BLUE, 24);
             setLayout(new GridBagLayout());
             setPreferredSize(new Dimension(38, 38));
-            add(new JLabel(SidebarPanel.taiIcon("🔔.png", 18, null)));
+            add(new JLabel(SidebarPanel.taiIcon("bell.png", 18, null)));
         }
 
         void setSoThongBao(int so) {

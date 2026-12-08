@@ -110,7 +110,7 @@ public final class PosUI {
         }
     }
 
-    /** Load assets relative to project folder, with fallback when started from a nested directory. */
+    /** Ảnh mẫu POS nạp qua classpath (assets/pos/...). */
     public static ImageIcon sampleIcon(String fileName, int width, int height) {
         return assetIcon("assets/pos/" + fileName, width, height);
     }
@@ -122,24 +122,9 @@ public final class PosUI {
     }
 
     public static ImageIcon assetIcon(String relativePath, int width, int height) {
-        try {
-            java.nio.file.Path path = java.nio.file.Paths.get("").toAbsolutePath();
-            for (int attempt = 0; attempt < 5 && path != null; attempt++, path = path.getParent()) {
-                java.nio.file.Path imgPath = path.resolve(relativePath);
-                if (!java.nio.file.Files.isRegularFile(imgPath)) continue;
-                java.awt.image.BufferedImage img = javax.imageio.ImageIO.read(imgPath.toFile());
-                if (img == null) continue;
-                return new ImageIcon(img.getScaledInstance(width, height, Image.SCALE_SMOOTH));
-            }
-            java.net.URL resource = PosUI.class.getClassLoader().getResource(relativePath.replace('\\', '/'));
-            if (resource != null) {
-                java.awt.image.BufferedImage img = javax.imageio.ImageIO.read(resource);
-                if (img != null) return new ImageIcon(img.getScaledInstance(width, height, Image.SCALE_SMOOTH));
-            }
-        } catch (Exception e) {
-            System.err.println("Không tải được ảnh: " + relativePath + " (" + e.getMessage() + ")");
-        }
-        return null;
+        java.awt.image.BufferedImage img = com.titipet.util.ResourceLoader.image(relativePath);
+        if (img == null) return null;
+        return new ImageIcon(img.getScaledInstance(width, height, Image.SCALE_SMOOTH));
     }
 
     public static final class RoundPanel extends JPanel {

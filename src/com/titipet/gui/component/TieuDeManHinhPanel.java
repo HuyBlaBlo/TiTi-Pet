@@ -209,7 +209,7 @@ public class TieuDeManHinhPanel extends JPanel {
     }
 
     private static Icon layIconLich() {
-        ImageIcon anh = PosUI.assetIcon("resources/icons/home-page/📆.png", CO_ICON, CO_ICON);
+        ImageIcon anh = PosUI.assetIcon("resources/icons/home-page/calendar.png", CO_ICON, CO_ICON);
         return anh;
     }
 
