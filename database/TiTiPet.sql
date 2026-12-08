@@ -35,18 +35,35 @@ BEGIN
     CREATE TABLE dbo.KhachHang (
         maKH                VARCHAR(20)       NOT NULL,
         hoTen               NVARCHAR(120)     NOT NULL,
-        soDienThoai         VARCHAR(20)       NOT NULL,
+        soDienThoai         VARCHAR(20)       NULL,
         hangTV              VARCHAR(12)       NOT NULL CONSTRAINT DF_KhachHang_hangTV DEFAULT ('THUONG'),
         diemTichLuy         INT               NOT NULL CONSTRAINT DF_KhachHang_diem DEFAULT (0),
         CONSTRAINT PK_KhachHang PRIMARY KEY (maKH),
-        CONSTRAINT UQ_KhachHang_SDT UNIQUE (soDienThoai),
         CONSTRAINT CK_KhachHang_SDT CHECK (
-            LEN(soDienThoai) = 10 AND soDienThoai LIKE '0[0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9]'
+            soDienThoai IS NULL OR
+            (LEN(soDienThoai) = 10 AND soDienThoai LIKE '0[0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9]')
         ),
         CONSTRAINT CK_KhachHang_Diem CHECK (diemTichLuy >= 0),
         CONSTRAINT CK_KhachHang_Hang CHECK (hangTV IN ('THUONG','HANG_1','HANG_2','HANG_3'))
     );
 END;
+GO
+-- Dong bo tu patch_spa_booking_flow_20261207.sql (an toan khi chay tren DB cu/moi)
+IF EXISTS (SELECT 1 FROM sys.columns WHERE object_id = OBJECT_ID(N'dbo.KhachHang') AND name = N'soDienThoai' AND is_nullable = 0)
+BEGIN
+    IF EXISTS (SELECT 1 FROM sys.key_constraints WHERE name = N'UQ_KhachHang_SDT' AND parent_object_id = OBJECT_ID(N'dbo.KhachHang'))
+        ALTER TABLE dbo.KhachHang DROP CONSTRAINT UQ_KhachHang_SDT;
+    IF EXISTS (SELECT 1 FROM sys.check_constraints WHERE name = N'CK_KhachHang_SDT' AND parent_object_id = OBJECT_ID(N'dbo.KhachHang'))
+        ALTER TABLE dbo.KhachHang DROP CONSTRAINT CK_KhachHang_SDT;
+    ALTER TABLE dbo.KhachHang ALTER COLUMN soDienThoai VARCHAR(20) NULL;
+    ALTER TABLE dbo.KhachHang WITH CHECK ADD CONSTRAINT CK_KhachHang_SDT CHECK (
+        soDienThoai IS NULL OR
+        (LEN(soDienThoai) = 10 AND soDienThoai LIKE '0[0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9]')
+    );
+END;
+GO
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE object_id = OBJECT_ID(N'dbo.KhachHang') AND name = N'UX_KhachHang_SDT')
+    CREATE UNIQUE INDEX UX_KhachHang_SDT ON dbo.KhachHang(soDienThoai) WHERE soDienThoai IS NOT NULL;
 GO
 
 -- 02 / NhanVien: 'matKhau' MUST contain a salted password hash, not plaintext.
@@ -149,13 +166,31 @@ BEGIN
         thoiGianBatDau      DATETIME2(0)      NOT NULL,
         thoiGianKetThuc     DATETIME2(0)      NULL,
         tienDauCa           DECIMAL(18,2)     NOT NULL CONSTRAINT DF_CaLamViec_Tien DEFAULT (0),
-        trangThai           VARCHAR(20)       NOT NULL CONSTRAINT DF_CaLamViec_TrangThai DEFAULT ('DANG_MO'),
+        trangThai           VARCHAR(20)       NOT NULL CONSTRAINT DF_CaLamViec_TrangThai DEFAULT ('CHO_DUYET_MO'),
         ghiChu              NVARCHAR(1000)    NULL,
+        maNVDuyetMo         VARCHAR(20)       NULL,
+        thoiGianDuyetMo     DATETIME2(0)      NULL,
+        lyDoTuChoiMo        NVARCHAR(300)     NULL,
         CONSTRAINT PK_CaLamViec PRIMARY KEY (maCa),
         CONSTRAINT CK_CaLamViec_ThoiGian CHECK (thoiGianKetThuc IS NULL OR thoiGianKetThuc > thoiGianBatDau),
         CONSTRAINT CK_CaLamViec_Tien CHECK (tienDauCa >= 0),
-        CONSTRAINT CK_CaLamViec_TrangThai CHECK (trangThai IN ('DANG_MO','CHO_XAC_NHAN','DA_CHOT'))
+        CONSTRAINT CK_CaLamViec_TrangThai CHECK (trangThai IN ('CHO_DUYET_MO','TU_CHOI_MO','DANG_MO','CHO_XAC_NHAN','DA_CHOT'))
     );
+END;
+GO
+-- Dong bo cot duyet mo ca & trang thai CHO_DUYET_MO / TU_CHOI_MO cho DB hien huu
+IF COL_LENGTH(N'dbo.CaLamViec', N'maNVDuyetMo') IS NULL
+    ALTER TABLE dbo.CaLamViec ADD maNVDuyetMo VARCHAR(20) NULL;
+IF COL_LENGTH(N'dbo.CaLamViec', N'thoiGianDuyetMo') IS NULL
+    ALTER TABLE dbo.CaLamViec ADD thoiGianDuyetMo DATETIME2(0) NULL;
+IF COL_LENGTH(N'dbo.CaLamViec', N'lyDoTuChoiMo') IS NULL
+    ALTER TABLE dbo.CaLamViec ADD lyDoTuChoiMo NVARCHAR(300) NULL;
+GO
+IF EXISTS (SELECT 1 FROM sys.check_constraints WHERE name = N'CK_CaLamViec_TrangThai' AND parent_object_id = OBJECT_ID(N'dbo.CaLamViec'))
+BEGIN
+    ALTER TABLE dbo.CaLamViec DROP CONSTRAINT CK_CaLamViec_TrangThai;
+    ALTER TABLE dbo.CaLamViec WITH CHECK ADD CONSTRAINT CK_CaLamViec_TrangThai
+        CHECK (trangThai IN ('CHO_DUYET_MO','TU_CHOI_MO','DANG_MO','CHO_XAC_NHAN','DA_CHOT'));
 END;
 GO
 
@@ -167,14 +202,23 @@ BEGIN
         maKH                VARCHAR(20)       NOT NULL,
         tenThuCung          NVARCHAR(120)     NOT NULL,
         loaiThuCung         VARCHAR(10)       NOT NULL,
-        canNang             DECIMAL(8,2)      NOT NULL,
+        canNang             DECIMAL(8,2)      NULL,
         tinhTrangLong       NVARCHAR(300)     NULL,
         ghiChu              NVARCHAR(1000)    NULL,
         CONSTRAINT PK_ThuCung PRIMARY KEY (maThuCung),
         CONSTRAINT UQ_ThuCung_maThuCung_maKH UNIQUE (maThuCung, maKH),
-        CONSTRAINT CK_ThuCung_CanNang CHECK (canNang > 0),
+        CONSTRAINT CK_ThuCung_CanNang CHECK (canNang IS NULL OR canNang > 0),
         CONSTRAINT CK_ThuCung_Loai CHECK (loaiThuCung IN ('CHO','MEO'))
     );
+END;
+GO
+-- Dong bo tu patch_spa_booking_flow_20261207.sql: cho phep canNang NULL khi dat lich chua biet can nang
+IF EXISTS (SELECT 1 FROM sys.columns WHERE object_id = OBJECT_ID(N'dbo.ThuCung') AND name = N'canNang' AND is_nullable = 0)
+BEGIN
+    IF EXISTS (SELECT 1 FROM sys.check_constraints WHERE name = N'CK_ThuCung_CanNang' AND parent_object_id = OBJECT_ID(N'dbo.ThuCung'))
+        ALTER TABLE dbo.ThuCung DROP CONSTRAINT CK_ThuCung_CanNang;
+    ALTER TABLE dbo.ThuCung ALTER COLUMN canNang DECIMAL(8,2) NULL;
+    ALTER TABLE dbo.ThuCung WITH CHECK ADD CONSTRAINT CK_ThuCung_CanNang CHECK (canNang IS NULL OR canNang > 0);
 END;
 GO
 
@@ -240,11 +284,18 @@ BEGIN
         maDichVu            VARCHAR(20)       NOT NULL,
         maNVThoSpa          VARCHAR(20)       NULL,
         ghiChu              NVARCHAR(1000)    NULL,
+        soLanDoiLich        INT               NOT NULL CONSTRAINT DF_LichHen_SoLanDoi DEFAULT (0),
         CONSTRAINT PK_LichHen PRIMARY KEY (maLichHen),
         CONSTRAINT CK_LichHen_TrangThai CHECK (trangThai IN ('CHO_TIEP_NHAN','DA_TIEP_NHAN','HUY')),
-        CONSTRAINT CK_LichHen_ThoiGian CHECK (thoiGianKetThuc IS NULL OR thoiGianKetThuc > thoiGianHen)
+        CONSTRAINT CK_LichHen_ThoiGian CHECK (thoiGianKetThuc IS NULL OR thoiGianKetThuc > thoiGianHen),
+        CONSTRAINT CK_LichHen_SoLanDoi CHECK (soLanDoiLich >= 0)
     );
 END;
+GO
+IF COL_LENGTH(N'dbo.LichHen', N'soLanDoiLich') IS NULL
+    EXEC(N'ALTER TABLE dbo.LichHen ADD soLanDoiLich INT NOT NULL CONSTRAINT DF_LichHen_SoLanDoi DEFAULT (0) WITH VALUES;');
+IF NOT EXISTS (SELECT 1 FROM sys.check_constraints WHERE name = N'CK_LichHen_SoLanDoi' AND parent_object_id = OBJECT_ID(N'dbo.LichHen'))
+    ALTER TABLE dbo.LichHen WITH CHECK ADD CONSTRAINT CK_LichHen_SoLanDoi CHECK (soLanDoiLich >= 0);
 GO
 
 -- 12 / HoaDon
@@ -474,6 +525,8 @@ GO
 -- 01 Child -> Parent
 IF NOT EXISTS (SELECT 1 FROM sys.foreign_keys WHERE name=N'FK_CaLamViec_NhanVien' AND parent_object_id=OBJECT_ID(N'dbo.CaLamViec'))
     ALTER TABLE dbo.CaLamViec WITH CHECK ADD CONSTRAINT FK_CaLamViec_NhanVien FOREIGN KEY (maNV) REFERENCES dbo.NhanVien(maNV);
+IF NOT EXISTS (SELECT 1 FROM sys.foreign_keys WHERE name=N'FK_CaLamViec_NVDuyetMo' AND parent_object_id=OBJECT_ID(N'dbo.CaLamViec'))
+    ALTER TABLE dbo.CaLamViec WITH CHECK ADD CONSTRAINT FK_CaLamViec_NVDuyetMo FOREIGN KEY (maNVDuyetMo) REFERENCES dbo.NhanVien(maNV);
 GO
 IF NOT EXISTS (SELECT 1 FROM sys.foreign_keys WHERE name=N'FK_ThuCung_KhachHang' AND parent_object_id=OBJECT_ID(N'dbo.ThuCung'))
     ALTER TABLE dbo.ThuCung WITH CHECK ADD CONSTRAINT FK_ThuCung_KhachHang FOREIGN KEY (maKH) REFERENCES dbo.KhachHang(maKH);
@@ -700,7 +753,7 @@ BEGIN
 END;
 GO
 
-PRINT N'TiTiPet: schema thong nhat da tao, kem lien ket SPA + ma hoa don HDYYMMDDNNNN.';
+PRINT N'TiTiPet: schema hop nhat (18 bang, 2 view, 1 proc, day du duyet mo ca + luu tru ma hoa + dat lich Spa NULL SDT/can nang) da san sang.';
 SELECT DB_NAME() AS databaseName,
        (SELECT COUNT(*) FROM sys.tables WHERE schema_id=SCHEMA_ID('dbo')) AS soBang,
        (SELECT COUNT(*) FROM sys.views WHERE schema_id=SCHEMA_ID('dbo')) AS soView;

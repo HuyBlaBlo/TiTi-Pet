@@ -1,6 +1,7 @@
-﻿/*
+/*
  TiTi Pet - TEST SEED THONG NHAT (theo bao cao Nhom 06 v3)
- File 2/2: test_seed.sql. Chi chay SAU TiTiPet.sql, tren TiTiPetDB MOI/TRONG.
+ File 2/2: test_seed.sql. Chi chay SAU TiTiPet.sql (ban hop nhat), tren TiTiPetDB MOI/TRONG.
+ Moc du lieu demo co dinh cho ngay 09/12/2026 (2026-12-09 11:30:00) gom du lich hen, ca mo, hoa don HD261209NNNN, doi tra, khach/thu cung NULL SDT & can nang.
  Doi chieu ma hoa don: HD + YYMMDD + 4 so thu tu theo NGAY LAP (vd HD2609140001).
  Cac bang danh muc va ma khac giu nguyen quy tac du an (bao cao khong mo ta format cu the).
  Ca lam viec co du trang thai duyet mo ca (NV008 cho duyet, NV009 bi tu choi). Cap nhat 63 hoa don, 5 hoa don DA_THANH_TOAN thuoc ca CA0015 dang mo de thu giao dien.
@@ -23,7 +24,11 @@ IF OBJECT_ID(N'dbo.HoaDon',N'U') IS NULL OR OBJECT_ID(N'dbo.DoiTra',N'U') IS NUL
     OR COL_LENGTH(N'dbo.NhanVien', N'email') IS NULL
     OR COL_LENGTH(N'dbo.ChiTietHoaDon_DichVu', N'maLichHen') IS NULL
     OR COL_LENGTH(N'dbo.ChiTietHoaDon_DichVu', N'trangThaiBanGiao') IS NULL
-    THROW 51032, N'Chua co schema day du. Chay TiTiPet.sql truoc.', 1;
+    OR COL_LENGTH(N'dbo.CaLamViec', N'maNVDuyetMo') IS NULL
+    OR COL_LENGTH(N'dbo.CaLamViec', N'lyDoTuChoiMo') IS NULL
+    OR COL_LENGTH(N'dbo.LichHen', N'soLanDoiLich') IS NULL
+    OR OBJECT_ID(N'dbo.HoaDonLuuTru', N'U') IS NULL
+    THROW 51032, N'Chua co schema day du. Chay TiTiPet.sql ban hop nhat truoc.', 1;
 IF EXISTS (SELECT 1 FROM dbo.NhanVien) OR EXISTS (SELECT 1 FROM dbo.KhachHang)
     OR EXISTS (SELECT 1 FROM dbo.SanPham) OR EXISTS (SELECT 1 FROM dbo.HoaDon)
     OR EXISTS (SELECT 1 FROM dbo.LichHen)
@@ -38,8 +43,9 @@ IF EXISTS (SELECT 1 FROM dbo.NhanVien) OR EXISTS (SELECT 1 FROM dbo.KhachHang)
     OR EXISTS (SELECT 1 FROM dbo.KhuyenMai)
     OR EXISTS (SELECT 1 FROM dbo.LichSuNhapKho)
     THROW 51033, N'Database da co du lieu. Hay backup va dung CSDL moi/trong; khong chen chong du lieu.', 1;
-    DECLARE @ThoiDiemSeed DATETIME2(0) = SYSDATETIME();
-    DECLARE @NgayGoc DATETIME2(0) = CONVERT(DATETIME2(0), CONVERT(DATE,@ThoiDiemSeed));
+    -- Co dinh moc ngay demo day du cho 09/12/2026 (sang 11:30 -> ca mo 08:30, 5 hoa don HD261209NNNN, lich hen sang/chieu 09/12)
+    DECLARE @ThoiDiemSeed DATETIME2(0) = CONVERT(DATETIME2(0), '2026-12-09T11:30:00');
+    DECLARE @NgayGoc DATETIME2(0) = CONVERT(DATETIME2(0), '2026-12-09T00:00:00');
 
 -- Nhan vien: tai khoan dang nhap bam BCrypt , mat khau (TitiPet@123)
     DECLARE @MatKhauChung NVARCHAR(255) = N'$2a$12$k1.sRajPzoFfGuthyDyTQulg4D8VMsLim7C.ayQmauH68SkzllIy2'
@@ -94,6 +100,9 @@ INSERT dbo.KhachHang(maKH, hoTen, soDienThoai, hangTV, diemTichLuy) VALUES ('KH0
 INSERT dbo.KhachHang(maKH, hoTen, soDienThoai, hangTV, diemTichLuy) VALUES ('KH0038', N'Hồ Thị Diệu Anh', '0908000038', 'THUONG', 129);
 INSERT dbo.KhachHang(maKH, hoTen, soDienThoai, hangTV, diemTichLuy) VALUES ('KH0039', N'Trần Gia Bảo', '0908000039', 'HANG_1', 136);
 INSERT dbo.KhachHang(maKH, hoTen, soDienThoai, hangTV, diemTichLuy) VALUES ('KH0040', N'Tô Phương Linh', '0908000040', 'HANG_2', 127);
+-- Khach dat lich Spa qua Facebook/Zalo chua co SDT (kiem thu patch_spa_booking_flow_20261207)
+INSERT dbo.KhachHang(maKH, hoTen, soDienThoai, hangTV, diemTichLuy) VALUES ('KH0041', N'Nguyễn Ngọc Trâm (FB)', NULL, 'THUONG', 0);
+INSERT dbo.KhachHang(maKH, hoTen, soDienThoai, hangTV, diemTichLuy) VALUES ('KH0042', N'Trần Hoàng Phúc (Zalo)', NULL, 'THUONG', 0);
     -- Dich vu Spa theo loai thu cung, don gia va thoi luong phut.
 INSERT dbo.DichVuSpa(maDichVu, tenDichVu, donGiaCoBan, thueSuat, giaDaBaoGomThue, loaiThuCungApDung, thoiLuongPhut, dangHoatDong) VALUES ('DV001', N'Tắm sấy vệ sinh chó nhỏ', 140000, 0, 1, 'CHO', 60, 1);
 INSERT dbo.DichVuSpa(maDichVu, tenDichVu, donGiaCoBan, thueSuat, giaDaBaoGomThue, loaiThuCungApDung, thoiLuongPhut, dangHoatDong) VALUES ('DV002', N'Tắm sấy vệ sinh chó lớn', 230000, 0, 1, 'CHO', 90, 1);
@@ -197,6 +206,9 @@ INSERT dbo.ThuCung(maThuCung, maKH, tenThuCung, loaiThuCung, canNang, tinhTrangL
 INSERT dbo.ThuCung(maThuCung, maKH, tenThuCung, loaiThuCung, canNang, tinhTrangLong, ghiChu) VALUES ('TC0030', 'KH0030', N'Nemo', 'CHO', 4.6, N'Lông bình thường', NULL);
 INSERT dbo.ThuCung(maThuCung, maKH, tenThuCung, loaiThuCung, canNang, tinhTrangLong, ghiChu) VALUES ('TC0031', 'KH0031', N'Tít', 'MEO', 2.61, N'Lông bình thường', NULL);
 INSERT dbo.ThuCung(maThuCung, maKH, tenThuCung, loaiThuCung, canNang, tinhTrangLong, ghiChu) VALUES ('TC0032', 'KH0032', N'Mít', 'CHO', 7.3, N'Lông hơi rối', NULL);
+-- Thu cung chua ro can nang luc dat lich (canNang = NULL, se cap nhat khi tiep nhan tai quay ngay 09/12/2026)
+INSERT dbo.ThuCung(maThuCung, maKH, tenThuCung, loaiThuCung, canNang, tinhTrangLong, ghiChu) VALUES ('TC0033', 'KH0041', N'Mochi', 'MEO', NULL, N'Lông dài, hơi rối vùng cổ', N'Khách đặt qua Facebook cho chiều 09/12/2026');
+INSERT dbo.ThuCung(maThuCung, maKH, tenThuCung, loaiThuCung, canNang, tinhTrangLong, ghiChu) VALUES ('TC0034', 'KH0042', N'Bông', 'CHO', NULL, N'Lông xoăn dày', N'Khách đặt qua Zalo cho chiều 09/12/2026');
     -- Ca lam viec: 13 ca da chot, 1 ca cho duyet, 1 ca dang mo.
 INSERT dbo.CaLamViec(maCa, maNV, thoiGianBatDau, thoiGianKetThuc, tienDauCa, trangThai, ghiChu, maNVDuyetMo, thoiGianDuyetMo) VALUES ('CA0001', 'NV002', DATEADD(MINUTE, 480, DATEADD(DAY, -14, @NgayGoc)), DATEADD(MINUTE, 1080, DATEADD(DAY, -14, @NgayGoc)), 100000, 'DA_CHOT', N'Ca sáng - chiều tại cửa hàng', 'NV001', DATEADD(MINUTE, 480, DATEADD(DAY, -14, @NgayGoc)));
 INSERT dbo.CaLamViec(maCa, maNV, thoiGianBatDau, thoiGianKetThuc, tienDauCa, trangThai, ghiChu, maNVDuyetMo, thoiGianDuyetMo) VALUES ('CA0002', 'NV003', DATEADD(MINUTE, 480, DATEADD(DAY, -13, @NgayGoc)), DATEADD(MINUTE, 1080, DATEADD(DAY, -13, @NgayGoc)), 100000, 'DA_CHOT', N'Ca sáng - chiều tại cửa hàng', 'NV001', DATEADD(MINUTE, 480, DATEADD(DAY, -13, @NgayGoc)));
@@ -274,6 +286,9 @@ INSERT dbo.LichHen(maLichHen, thoiGianHen, thoiGianKetThuc, trangThai, maKH, maT
 INSERT dbo.LichHen(maLichHen, thoiGianHen, thoiGianKetThuc, trangThai, maKH, maThuCung, maDichVu, maNVThoSpa, ghiChu, soLanDoiLich) VALUES ('LH0046', DATEADD(MINUTE, 795, DATEADD(DAY, 4, @NgayGoc)), DATEADD(MINUTE, 865, DATEADD(DAY, 4, @NgayGoc)), 'CHO_TIEP_NHAN', 'KH0006', 'TC0006', 'DV003', 'NV004', NULL, 0);
 INSERT dbo.LichHen(maLichHen, thoiGianHen, thoiGianKetThuc, trangThai, maKH, maThuCung, maDichVu, maNVThoSpa, ghiChu, soLanDoiLich) VALUES ('LH0047', DATEADD(MINUTE, 890, DATEADD(DAY, 4, @NgayGoc)), DATEADD(MINUTE, 935, DATEADD(DAY, 4, @NgayGoc)), 'CHO_TIEP_NHAN', 'KH0013', 'TC0013', 'DV006', 'NV005', NULL, 0);
 INSERT dbo.LichHen(maLichHen, thoiGianHen, thoiGianKetThuc, trangThai, maKH, maThuCung, maDichVu, maNVThoSpa, ghiChu, soLanDoiLich) VALUES ('LH0048', DATEADD(MINUTE, 985, DATEADD(DAY, 4, @NgayGoc)), DATEADD(MINUTE, 1030, DATEADD(DAY, 4, @NgayGoc)), 'CHO_TIEP_NHAN', 'KH0020', 'TC0020', 'DV006', NULL, N'Khách đặt lịch trước qua điện thoại', 0);
+-- Bo sung 2 lich hen chieu 09/12/2026 cho khach chua co SDT & thu cung chua ro can nang
+INSERT dbo.LichHen(maLichHen, thoiGianHen, thoiGianKetThuc, trangThai, maKH, maThuCung, maDichVu, maNVThoSpa, ghiChu, soLanDoiLich) VALUES ('LH0049', DATEADD(MINUTE, 840, DATEADD(DAY, 0, @NgayGoc)), DATEADD(MINUTE, 885, DATEADD(DAY, 0, @NgayGoc)), 'CHO_TIEP_NHAN', 'KH0041', 'TC0033', 'DV006', 'NV006', N'Đặt qua Facebook - cần cân thực tế khi tiếp nhận 09/12', 0);
+INSERT dbo.LichHen(maLichHen, thoiGianHen, thoiGianKetThuc, trangThai, maKH, maThuCung, maDichVu, maNVThoSpa, ghiChu, soLanDoiLich) VALUES ('LH0050', DATEADD(MINUTE, 930, DATEADD(DAY, 0, @NgayGoc)), DATEADD(MINUTE, 990, DATEADD(DAY, 0, @NgayGoc)), 'CHO_TIEP_NHAN', 'KH0042', 'TC0034', 'DV001', NULL, N'Đặt qua Zalo - chưa chọn thợ Spa, cần cân khi đến 09/12', 0);
     -- Bang tham chieu ma hoa don: tao ma theo quy tac DUY NHAT cua bao cao
     -- HD + YYMMDD + 4 so tang dan TRONG MOI NGAY. Ngay theo ngayLap thuc te.
     -- Stt tang tu 0001 theo thoi diem lap; khong ghi ma gia 8 ky tu vao cac bang.
@@ -670,12 +685,12 @@ SELECT DB_NAME() AS tenDatabase,
        (SELECT COUNT(*) FROM dbo.HoaDon) AS soHoaDon,
        (SELECT COUNT(*) FROM dbo.DoiTra) AS soDoiTra,
        (SELECT COUNT(*) FROM dbo.PhieuKetCa) AS soPhieuKetCa;
-SELECT (SELECT COUNT(*) FROM dbo.LichHen WHERE thoiGianHen >= CONVERT(DATE,SYSDATETIME())
-      AND thoiGianHen < DATEADD(DAY,1,CONVERT(DATE,SYSDATETIME())) AND trangThai<>'HUY') AS lichHenHomNay,
-       (SELECT COUNT(*) FROM dbo.HoaDon WHERE ngayLap >= CONVERT(DATE,SYSDATETIME())
-      AND ngayLap < DATEADD(DAY,1,CONVERT(DATE,SYSDATETIME())) AND trangThai='DA_THANH_TOAN') AS hoaDonHomNay,
-       (SELECT COALESCE(SUM(tienPhaiThu),0) FROM dbo.HoaDon WHERE ngayLap >= CONVERT(DATE,SYSDATETIME())
-      AND ngayLap < DATEADD(DAY,1,CONVERT(DATE,SYSDATETIME())) AND trangThai='DA_THANH_TOAN') AS doanhThuHomNay;
+SELECT (SELECT COUNT(*) FROM dbo.LichHen WHERE thoiGianHen >= CONVERT(DATE,'2026-12-09')
+      AND thoiGianHen < DATEADD(DAY,1,CONVERT(DATE,'2026-12-09')) AND trangThai<>'HUY') AS lichHenNgay0912,
+       (SELECT COUNT(*) FROM dbo.HoaDon WHERE ngayLap >= CONVERT(DATE,'2026-12-09')
+      AND ngayLap < DATEADD(DAY,1,CONVERT(DATE,'2026-12-09')) AND trangThai='DA_THANH_TOAN') AS hoaDonNgay0912,
+       (SELECT COALESCE(SUM(tienPhaiThu),0) FROM dbo.HoaDon WHERE ngayLap >= CONVERT(DATE,'2026-12-09')
+      AND ngayLap < DATEADD(DAY,1,CONVERT(DATE,'2026-12-09')) AND trangThai='DA_THANH_TOAN') AS doanhThuNgay0912;
 GO
 
 -- KIEM TRA UI HOA DON: toi da 5 hoa don moi nhat o ca dang mo, khong tai toan bo lich su.
