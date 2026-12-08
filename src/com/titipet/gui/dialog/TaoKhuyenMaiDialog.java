@@ -3,6 +3,7 @@ package com.titipet.gui.dialog;
 import com.titipet.bus.KhuyenMaiService;
 import com.titipet.entity.KhuyenMai;
 import com.titipet.entity.enums.PhamVi;
+import com.titipet.gui.component.DatePickerField;
 
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
@@ -12,7 +13,6 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
-import java.time.format.DateTimeParseException;
 
 public class TaoKhuyenMaiDialog extends JDialog {
 
@@ -25,8 +25,8 @@ public class TaoKhuyenMaiDialog extends JDialog {
     private JComboBox<String> cboKieuGiam;
     private JTextField txtGiaTriGiam;
     private JComboBox<String> cboTrangThai;
-    private JTextField txtNgayBatDau;
-    private JTextField txtNgayKetThuc;
+    private DatePickerField dpNgayBatDau;
+    private DatePickerField dpNgayKetThuc;
 
     private JButton btnLuuChuongTrinh;
 
@@ -125,11 +125,25 @@ public class TaoKhuyenMaiDialog extends JDialog {
         JPanel row4 = new JPanel(new GridLayout(1, 2, 16, 0));
         row4.setOpaque(false);
 
-        txtNgayBatDau = createTextField(LocalDate.now().format(DF_DATE));
-        txtNgayKetThuc = createTextField(LocalDate.now().plusMonths(1).format(DF_DATE));
+        LocalDate homNay = LocalDate.now();
+        dpNgayBatDau = new DatePickerField(homNay);
+        dpNgayKetThuc = new DatePickerField(homNay.plusMonths(1));
+        // Bắt đầu: từ hôm nay trở đi; kết thúc: không trước ngày bắt đầu
+        dpNgayBatDau.setMinDate(homNay);
+        dpNgayKetThuc.setMinDate(homNay);
+        dpNgayBatDau.setOnDateSelected(d -> {
+            dpNgayKetThuc.setMinDate(d);
+            if (dpNgayKetThuc.getDate() != null && dpNgayKetThuc.getDate().isBefore(d)) {
+                dpNgayKetThuc.setDate(d);
+                JOptionPane.showMessageDialog(this,
+                        "Ngày kết thúc đã được điều chỉnh về " + d.format(DF_DATE)
+                                + " vì không được trước ngày bắt đầu.",
+                        "Điều chỉnh ngày", JOptionPane.INFORMATION_MESSAGE);
+            }
+        });
 
-        row4.add(createFieldGroupWithIcon("Ngày bắt đầu *", txtNgayBatDau, "📅"));
-        row4.add(createFieldGroupWithIcon("Ngày kết thúc *", txtNgayKetThuc, "📅"));
+        row4.add(createFieldGroup("Ngày bắt đầu *", dpNgayBatDau));
+        row4.add(createFieldGroup("Ngày kết thúc *", dpNgayKetThuc));
         pnlBody.add(row4);
 
         add(pnlBody, BorderLayout.CENTER);
@@ -182,39 +196,6 @@ public class TaoKhuyenMaiDialog extends JDialog {
         return panel;
     }
 
-    private JPanel createFieldGroupWithIcon(String labelText, JTextField textField, String iconSymbol) {
-        JPanel panel = new JPanel();
-        panel.setLayout(new BoxLayout(panel, BoxLayout.Y_AXIS));
-        panel.setOpaque(false);
-
-        JLabel label = new JLabel(labelText);
-        label.setFont(new Font("Segoe UI", Font.BOLD, 12));
-        label.setForeground(COLOR_TEXT_DARK);
-        label.setAlignmentX(Component.LEFT_ALIGNMENT);
-
-        JPanel inputWrap = new JPanel(new BorderLayout());
-        inputWrap.setBackground(Color.WHITE);
-        inputWrap.setBorder(BorderFactory.createLineBorder(COLOR_BORDER, 1));
-        inputWrap.setMaximumSize(new Dimension(Integer.MAX_VALUE, 38));
-        inputWrap.setPreferredSize(new Dimension(0, 38));
-
-        textField.setBorder(new EmptyBorder(0, 10, 0, 10));
-        inputWrap.add(textField, BorderLayout.CENTER);
-
-        JLabel lblIcon = new JLabel(iconSymbol);
-        lblIcon.setFont(new Font("Segoe UI Emoji", Font.PLAIN, 14));
-        lblIcon.setForeground(COLOR_TEXT_MUTED);
-        lblIcon.setBorder(new EmptyBorder(0, 0, 0, 10));
-        inputWrap.add(lblIcon, BorderLayout.EAST);
-
-        inputWrap.setAlignmentX(Component.LEFT_ALIGNMENT);
-
-        panel.add(label);
-        panel.add(Box.createVerticalStrut(6));
-        panel.add(inputWrap);
-        return panel;
-    }
-
     private JTextField createTextField(String text) {
         JTextField tf = new JTextField(text);
         tf.setFont(new Font("Segoe UI", Font.PLAIN, 13));
@@ -232,8 +213,6 @@ public class TaoKhuyenMaiDialog extends JDialog {
     private void xuLyLuuKhuyenMai() {
         String ten = txtTenChuongTrinh.getText().trim();
         String strGiaTri = txtGiaTriGiam.getText().trim();
-        String strNgayBD = txtNgayBatDau.getText().trim();
-        String strNgayKT = txtNgayKetThuc.getText().trim();
 
         if (ten.isEmpty()) {
             JOptionPane.showMessageDialog(this, "Vui lòng nhập tên chương trình!", "Lỗi nhập liệu", JOptionPane.WARNING_MESSAGE);
@@ -251,26 +230,18 @@ public class TaoKhuyenMaiDialog extends JDialog {
             return;
         }
 
-        LocalDate dBD, dKT;
-        try {
-            dBD = LocalDate.parse(strNgayBD, DF_DATE);
-        } catch (DateTimeParseException ex) {
-            JOptionPane.showMessageDialog(this, "Ngày bắt đầu sai định dạng (dd/MM/yyyy)!", "Lỗi nhập liệu", JOptionPane.WARNING_MESSAGE);
-            txtNgayBatDau.requestFocus();
+        LocalDate dBD = dpNgayBatDau.getDate();
+        LocalDate dKT = dpNgayKetThuc.getDate();
+        if (dBD == null || dKT == null) {
+            JOptionPane.showMessageDialog(this, "Vui lòng chọn đầy đủ ngày bắt đầu và ngày kết thúc!", "Lỗi nhập liệu", JOptionPane.WARNING_MESSAGE);
             return;
         }
-
-        try {
-            dKT = LocalDate.parse(strNgayKT, DF_DATE);
-        } catch (DateTimeParseException ex) {
-            JOptionPane.showMessageDialog(this, "Ngày kết thúc sai định dạng (dd/MM/yyyy)!", "Lỗi nhập liệu", JOptionPane.WARNING_MESSAGE);
-            txtNgayKetThuc.requestFocus();
+        if (dBD.isBefore(LocalDate.now())) {
+            JOptionPane.showMessageDialog(this, "Ngày bắt đầu không được trước ngày hôm nay!", "Lỗi nhập liệu", JOptionPane.WARNING_MESSAGE);
             return;
         }
-
         if (dKT.isBefore(dBD)) {
             JOptionPane.showMessageDialog(this, "Ngày kết thúc không được trước ngày bắt đầu!", "Lỗi nhập liệu", JOptionPane.WARNING_MESSAGE);
-            txtNgayKetThuc.requestFocus();
             return;
         }
 
