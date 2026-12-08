@@ -11,7 +11,6 @@ import com.titipet.util.RoundedPannel;
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
 import java.awt.*;
-import java.util.List;
 
 public class CapNhatThuCungDialog extends JDialog{
 
@@ -102,13 +101,13 @@ public class CapNhatThuCungDialog extends JDialog{
         chuNuoiGroup.setOpaque(false);
 
         JLabel lblChuNuoi = new JLabel("Chủ nuôi *");
-        lblChuNuoi.setFont(new Font("Segoe UI", Font.BOLD, 12));
+        lblChuNuoi.setFont(new Font("Segoe UI", Font.BOLD, 14));
         lblChuNuoi.setForeground(COLOR_TEXT_DARK);
 
         // Cấu hình JComboBox chứa danh sách đối tượng KhachHang
         cbChuNuoi = new JComboBox<>();
-        cbChuNuoi.setPreferredSize(new Dimension(0, 38));
-        cbChuNuoi.setFont(new Font("Segoe UI", Font.PLAIN, 13));
+        cbChuNuoi.setPreferredSize(new Dimension(0, 42));
+        cbChuNuoi.setFont(new Font("Segoe UI", Font.PLAIN, 15));
         cbChuNuoi.setBackground(Color.WHITE);
         // Tùy biến bộ hiển thị: hiển thị dạng "Họ tên - Số điện thoại" thay vì mã hash mặc định
         cbChuNuoi.setRenderer(new DefaultListCellRenderer() {
@@ -138,9 +137,9 @@ public class CapNhatThuCungDialog extends JDialog{
         gbc.gridy = 1;
         gbc.insets = new Insets(0, 0, 12, 8);
         // Nạp trực tiếp các giá trị từ Enum LoaiThuCungApDung để đảm bảo Type-safety
-        cbLoai = new JComboBox<>(LoaiThuCungApDung.values());
-        cbLoai.setPreferredSize(new Dimension(0, 38));
-        cbLoai.setFont(new Font("Segoe UI", Font.PLAIN, 13));
+        cbLoai = new JComboBox<>(new LoaiThuCungApDung[] { LoaiThuCungApDung.CHO, LoaiThuCungApDung.MEO });
+        cbLoai.setPreferredSize(new Dimension(0, 42));
+        cbLoai.setFont(new Font("Segoe UI", Font.PLAIN, 15));
         cbLoai.setBackground(Color.WHITE);
         formPanel.add(createFieldGroup("Loài *", cbLoai), gbc);
 
@@ -162,11 +161,11 @@ public class CapNhatThuCungDialog extends JDialog{
         ghiChuPanel.setOpaque(false);
 
         JLabel lblGhiChu = new JLabel("Ghi chú cần lưu ý");
-        lblGhiChu.setFont(new Font("Segoe UI", Font.BOLD, 12));
+        lblGhiChu.setFont(new Font("Segoe UI", Font.BOLD, 14));
         lblGhiChu.setForeground(COLOR_TEXT_DARK);
 
         txtGhiChu = new JTextArea(3, 0);
-        txtGhiChu.setFont(new Font("Segoe UI", Font.PLAIN, 13));
+        txtGhiChu.setFont(new Font("Segoe UI", Font.PLAIN, 15));
         txtGhiChu.setLineWrap(true);       // Tự động xuống dòng khi chạm mép phải
         txtGhiChu.setWrapStyleWord(true);   // Ngắt dòng theo từ (không cắt ngang chữ)
         txtGhiChu.setBorder(new EmptyBorder(8, 10, 8, 10));
@@ -174,6 +173,8 @@ public class CapNhatThuCungDialog extends JDialog{
         JScrollPane scrollGhiChu = new JScrollPane(txtGhiChu);
         scrollGhiChu.setBorder(BorderFactory.createLineBorder(COLOR_BORDER, 1));
 
+        lblGhiChu.setAlignmentX(Component.LEFT_ALIGNMENT);
+        scrollGhiChu.setAlignmentX(Component.LEFT_ALIGNMENT);
         ghiChuPanel.add(lblGhiChu);
         ghiChuPanel.add(Box.createVerticalStrut(6));
         ghiChuPanel.add(scrollGhiChu);
@@ -201,7 +202,7 @@ public class CapNhatThuCungDialog extends JDialog{
 
         // Thiết lập kích thước và vị trí mở hộp thoại ở giữa màn hình
         pack();
-        setSize(600, 390);
+        setSize(640, 430);
         setLocationRelativeTo(getParent());
         setResizable(false);
     }
@@ -210,23 +211,22 @@ public class CapNhatThuCungDialog extends JDialog{
      * Nạp dữ liệu khách hàng vào ComboBox và đổ dữ liệu thú cưng hiện tại lên form
      */
     private void loadDuLieuLenForm() {
+        // Chủ nuôi cố định: chỉ hiển thị chủ hiện tại, không cho đổi
         cbChuNuoi.removeAllItems();
-        try {
-        	// Lấy danh sách toàn bộ khách hàng từ CSDL thông qua tầng BUS
-            List<KhachHang> ds = khachHangService.layTatCaKhachHang();
-            for (KhachHang kh : ds) {
-                cbChuNuoi.addItem(kh);
-                if (thuCungHienTai.getChuNuoi() != null && kh.getMaKH().equals(thuCungHienTai.getChuNuoi().getMaKH())) {
-                    cbChuNuoi.setSelectedItem(kh);
-                }
-            }
-        } catch (Exception ignored) {}
-        
+        if (thuCungHienTai != null && thuCungHienTai.getChuNuoi() != null) {
+            cbChuNuoi.addItem(thuCungHienTai.getChuNuoi());
+            cbChuNuoi.setSelectedIndex(0);
+        }
+        cbChuNuoi.setEnabled(false);
+
         // Đổ thông tin chi tiết của thú cưng lên các trường nhập liệu
         if (thuCungHienTai != null) {
             txtTenThuCung.setText(thuCungHienTai.getTenThuCung());
-            // Tự động chọn đúng loài thú cưng trên JComboBox
-            cbLoai.setSelectedItem(thuCungHienTai.getLoaiThuCung());
+            // Chọn đúng loài; dữ liệu cũ không phải Chó/Mèo (vd CA_HAI) thì giữ lựa chọn mặc định
+            LoaiThuCungApDung loaiCu = thuCungHienTai.getLoaiThuCung();
+            if (loaiCu == LoaiThuCungApDung.CHO || loaiCu == LoaiThuCungApDung.MEO) {
+                cbLoai.setSelectedItem(loaiCu);
+            }
             // Chưa biết cân nặng thì để trống thay vì hiện 0.0
             txtCanNang.setText(thuCungHienTai.isChuaBietCanNang() ? "" : String.valueOf(thuCungHienTai.getCanNang()));
             txtGhiChu.setText(thuCungHienTai.getGhiChu());
@@ -238,8 +238,8 @@ public class CapNhatThuCungDialog extends JDialog{
      */
     private JTextField createInputField() {
         JTextField field = new JTextField();
-        field.setPreferredSize(new Dimension(0, 38));
-        field.setFont(new Font("Segoe UI", Font.PLAIN, 13));
+        field.setPreferredSize(new Dimension(0, 42));
+        field.setFont(new Font("Segoe UI", Font.PLAIN, 15));
         field.setBorder(BorderFactory.createCompoundBorder(
                 BorderFactory.createLineBorder(COLOR_BORDER, 1),
                 new EmptyBorder(0, 12, 0, 12)
@@ -256,8 +256,10 @@ public class CapNhatThuCungDialog extends JDialog{
         panel.setOpaque(false);
 
         JLabel label = new JLabel(labelText);
-        label.setFont(new Font("Segoe UI", Font.BOLD, 12));
+        label.setFont(new Font("Segoe UI", Font.BOLD, 14));
         label.setForeground(COLOR_TEXT_DARK);
+        label.setAlignmentX(Component.LEFT_ALIGNMENT);
+        comp.setAlignmentX(Component.LEFT_ALIGNMENT);
 
         panel.add(label);
         panel.add(Box.createVerticalStrut(6));
@@ -271,9 +273,9 @@ public class CapNhatThuCungDialog extends JDialog{
     private void xuLyCapNhatThuCung() {
         try {
         	// 1. Kiểm tra chủ nuôi
-            KhachHang chuNuoi = (KhachHang) cbChuNuoi.getSelectedItem();
-            if (chuNuoi == null) {
-                throw new IllegalArgumentException("Vui lòng chọn chủ nuôi!");
+            // Chủ nuôi giữ nguyên theo thú cưng gốc (không đọc từ combobox)
+            if (thuCungHienTai.getChuNuoi() == null) {
+                throw new IllegalArgumentException("Thú cưng chưa có chủ nuôi!");
             }
 
             // 2. Kiểm tra tên thú cưng
@@ -299,7 +301,6 @@ public class CapNhatThuCungDialog extends JDialog{
             thuCungHienTai.setLoaiThuCung(loaiChon);
             thuCungHienTai.setCanNang(canNang);
             thuCungHienTai.setGhiChu(ghiChu);
-            thuCungHienTai.setChuNuoi(chuNuoi);
 
             // 6. Đẩy dữ liệu xuống tầng nghiệp vụ BUS để ghi vào DB
             thuCungService.capNhatThuCung(thuCungHienTai);

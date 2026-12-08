@@ -12,6 +12,8 @@ import java.util.Optional;
 public class AuthService {
     private final NhanVienDAO nhanVienDAO;
     private NhanVien nhanVienDangNhap;
+    /** Phiên đăng nhập hiện tại dùng chung toàn ứng dụng (dialog không cần nhận AuthService). */
+    private static volatile AuthService phienHienTai;
 
     public AuthService() {
         this(new NhanVienDAO());
@@ -51,6 +53,7 @@ public class AuthService {
         nhanVien.setMatKhau(null);
 
         nhanVienDangNhap =  nhanVien;
+        phienHienTai = this;
         return nhanVienDangNhap;
     }
 
@@ -67,6 +70,7 @@ public class AuthService {
     // Đăng xuất
     public void dangXuat(){
         nhanVienDangNhap = null;
+        if (phienHienTai == this) phienHienTai = null;
     }
 
     // Lấy nhân viên đang đăng nhập
@@ -82,6 +86,12 @@ public class AuthService {
     public boolean coVaiTro(VaiTro vaiTro) {
         return nhanVienDangNhap != null
                 && nhanVienDangNhap.getVaiTro() == vaiTro;
+    }
+
+    /** Người đang đăng nhập có phải Quản lý không (false nếu chưa đăng nhập). */
+    public static boolean laQuanLyHienTai() {
+        AuthService phien = phienHienTai;
+        return phien != null && phien.coVaiTro(VaiTro.QUAN_LY);
     }
 
     private static IllegalArgumentException thongTinDangNhapKhongDung(){
