@@ -2,6 +2,6 @@
 # Sao chep file nay thanh db.properties, khong push file co mat khau
 # Database luon la TiTiPetDB, khong can khai bao lai
 host=localhost
-port=14333
-username=Titi_pet
-password=Khang1111.
+port=1433
+username=sa // tài khoản SQL
+password=matkhau // Mật khẩu tài khoản
