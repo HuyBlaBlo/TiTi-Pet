@@ -79,9 +79,8 @@ public final class HoaDonPanel extends JPanel {
 
         JPanel controls = trong(new BorderLayout(0, 15));
         JPanel header = trong(new BorderLayout(12, 0));
-        JPanel captions = trong(new GridLayout(2, 1, 0, 4));
+        JPanel captions = trong(new GridLayout(1, 1));
         captions.add(chu("Danh sách hóa đơn", 16, NAVY, true));
-        captions.add(chu("Chỉ hiển thị 20 hóa đơn mới nhất; lọc theo trạng thái, kênh và thanh toán", 11, MUTED, false));
         header.add(captions, BorderLayout.CENTER);
         JButton csv = nut("Xuất CSV", WHITE, NAVY);
         csv.addActionListener(e -> xuatCsv());
@@ -217,7 +216,7 @@ public final class HoaDonPanel extends JPanel {
                     hienThiBang();
                     tongSo.setText(duLieu.size() + " hóa đơn (tối đa " + HoaDonService.SO_HOA_DON_HIEN_THI + " mới nhất)");
                     trangThai.setText(duLieu.isEmpty()
-                            ? "Chưa có hóa đơn phù hợp." : "Đã cập nhật từ SQL Server.");
+                            ? "Chưa có hóa đơn phù hợp." : "");
                 } catch (InterruptedException err) {
                     Thread.currentThread().interrupt();
                 } catch (ExecutionException err) {
